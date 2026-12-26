@@ -124,75 +124,20 @@ export const lessons = [
     1,
   ],
 ];
-export const models = [
+
+lessons.push([
+  "Cooler",
+  "CPU cooler",
+  "Heat moves from the CPU into a metal base, along heat pipes and out through a stack of fins. A fan moves air over those fins to carry the heat away.",
   [
-    ["AMD Ryzen 5 7600", "AM5 · 6 cores"],
-    ["Intel Core i5-13400", "LGA1700 · 10 cores"],
-    ["AMD Ryzen 7 7700", "AM5 · 8 cores"],
+    ["Mount", "The mounting kit must support the CPU socket."],
+    ["Height", "The side panel must close over the top of the cooler."],
+    [
+      "Heat load",
+      "A bigger heatsink can dissipate more heat at lower fan speeds.",
+    ],
   ],
-  [
-    ["MSI PRO B650M-A WIFI", "AM5 · DDR5 · Micro-ATX"],
-    ["MSI PRO B760-P WIFI DDR4", "LGA1700 · DDR4 · ATX"],
-  ],
-  [
-    ["Corsair Vengeance 32 GB", "DDR5 · 2 × 16 GB"],
-    ["Corsair Vengeance LPX 16 GB", "DDR4 · 2 × 8 GB"],
-    ["Kingston Fury Beast 16 GB", "DDR5 · 2 × 8 GB"],
-  ],
-  [
-    ["ASUS Dual RTX 4060", "8 GB · 227.2 mm · 550 W recommended"],
-    ["ASUS TUF RTX 4080 SUPER OC", "16 GB · 348.2 mm · 850 W recommended"],
-  ],
-  [
-    ["Samsung 980 PRO 1 TB", "M.2 2280 · PCIe 4.0 NVMe"],
-    ["WD Black SN850X 2 TB", "M.2 2280 · PCIe 4.0 NVMe"],
-  ],
-  [
-    ["Corsair RM650", "650 W · ATX"],
-    ["Corsair RM850e", "850 W · ATX"],
-  ],
-  [
-    ["Corsair 4000D Airflow", "ATX / Micro-ATX · 360 mm GPU"],
-    ["Fractal Meshify C Mini", "Micro-ATX · 315 mm GPU"],
-  ],
-];
-export function conflicts([cpu, board, ram, gpu, ssd, psu, tower]) {
-  const errors = [];
-  if (cpu != null && board != null && (cpu === 1) !== (board === 1))
-    errors.push([
-      0,
-      1,
-      "The CPU uses " +
-        (cpu === 1 ? "LGA1700" : "AM5") +
-        " but the board has an " +
-        (board ? "LGA1700" : "AM5") +
-        " socket. Match their sockets.",
-    ]);
-  if (ram != null && board != null && (ram === 1) !== (board === 1))
-    errors.push([
-      1,
-      2,
-      "This board requires " +
-        (board ? "DDR4" : "DDR5") +
-        ". Change the memory kit or board.",
-    ]);
-  if (board === 1 && tower === 1)
-    errors.push([
-      1,
-      6,
-      "The ATX board is too large for this Micro-ATX case. Try the 4000D.",
-    ]);
-  if (gpu === 1 && tower === 1)
-    errors.push([
-      3,
-      6,
-      "The 348.2 mm GPU exceeds the 315 mm clearance. Try the 4000D or RTX 4060.",
-    ]);
-  if (gpu === 1 && psu === 0)
-    errors.push([
-      3,
-      5,
-      "ASUS recommends 850 W for this GPU. Try the RM850e or RTX 4060.",
-    ]);
-  return errors;
-}
+  "What decides whether the side panel closes?",
+  ["SSD size", "Cooler height", "Socket name"],
+  1,
+]);
