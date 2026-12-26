@@ -3,57 +3,54 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>PC Lab — Explore and build a PC</title>
+    <title>PC Lab — A field guide to building computers</title>
     <link rel="stylesheet" href="style.css" />
     <script defer src="app.js"></script>
   </head>
   <body>
     <header>
-      <div class="brand">
-        <svg width="37" height="38" viewBox="0 0 38 38" fill="#009984">
-          <path d="M19 1 36 10 19 19 2 10Z" />
-          <path d="M2 13 17.5 21V37L2 28Z" fill="#087769" />
-          <path d="M20.5 21 36 13V28L20.5 37Z" fill="#25baa1" />
-          <path d="M7 19 13 22V25L7 22Z" fill="white" /></svg
-        >PC Lab
+      <div class="wordmark">
+        <svg width="43" height="36" viewBox="0 0 43 36" fill="currentColor">
+          <path
+            d="M0 34 11 2h9L9 34zm12 0L23 2h9L21 34zm12 0L35 2h8L32 34z"
+          /></svg
+        >PC LAB
       </div>
       <nav>
-        <button id="learn"><i data-i="BookOpen"></i>Learn</button
-        ><button id="build"><i data-i="Wrench"></i>PC Builder</button>
+        <button id="learn">Field guide</button
+        ><button id="build">PC builder</button>
       </nav>
       <div class="tools">
         <button id="progress"></button
-        ><button title="Help" id="help"><i data-i="CircleHelp"></i></button>
+        ><button id="help" aria-label="How it works">?</button>
       </div>
     </header>
     <main>
-      <section id="stage" aria-label="Interactive computer">
-        <div id="top">
-          <div class="switch">
-            <button id="assembled" class="on">
-              <i data-i="Box"></i>Assembled</button
-            ><button id="explode"><i data-i="Layers"></i>Exploded</button>
-          </div>
-          <button id="labels"><i data-i="Tags"></i>Labels<b></b></button>
-        </div>
-        <svg class="lines" aria-hidden="true"></svg>
-        <div id="tags"></div>
-        <div id="bottom">
-          <span><i data-i="Rotate3d"></i>Drag to rotate</span>
-          <div class="switch">
-            <button id="minus" title="Zoom out"><i data-i="Minus"></i></button
-            ><button id="plus" title="Zoom in"><i data-i="Plus"></i></button
-            ><button id="home" title="Reset camera">
-              <i data-i="RotateCcw"></i>
-            </button>
-          </div>
-          <button id="full" title="Expand view">
-            <i data-i="Maximize"></i>
-          </button>
-        </div>
-      </section>
       <aside></aside>
+      <section
+        id="stage"
+        aria-label="3D component viewer"
+        data-mode="assembled"
+      >
+        <div id="modes">
+          <button id="assembled">Assembly</button
+          ><button id="explode">Exploded</button
+          ><button id="solo">Isolate</button>
+        </div>
+        <svg class="lines" aria-hidden="true"></svg
+        ><button id="pin" title="Inspect this component"></button>
+        <div class="zoom">
+          <button id="plus" title="Zoom in"><i data-i="Plus"></i></button
+          ><button id="minus" title="Zoom out"><i data-i="Minus"></i></button
+          ><button id="home" title="Reset camera">
+            <i data-i="RotateCcw"></i></button
+          ><button id="full" title="Expand"><i data-i="Maximize"></i></button>
+        </div>
+        <div id="caption"><i data-i="Rotate3d"></i> Drag to rotate</div>
+        <div id="metrics"></div>
+      </section>
     </main>
-    <dialog></dialog>
+    <div id="tags" role="group" aria-label="Parts index"></div>
+    <dialog aria-labelledby="modalTitle"></dialog>
   </body>
 </html>

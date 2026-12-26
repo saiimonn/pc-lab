@@ -1,182 +1,176 @@
 import { computer } from "./model";
-import { lessons, models, conflicts } from "./data";
+import { lessons } from "./data";
+import { models, spec, starter, assess, resolve } from "./catalog";
 import {
-  BookOpen,
-  Wrench,
-  CircleHelp,
-  Box,
-  Layers,
-  Tags,
-  Rotate3d,
-  Minus,
+  ArrowRight,
+  ArrowLeft,
   Plus,
+  Minus,
   RotateCcw,
   Maximize,
   Minimize,
-  Cpu,
-  MemoryStick,
-  CircuitBoard,
-  Gpu,
-  HardDrive,
-  PlugZap,
-  PcCase,
-  ArrowRight,
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  Check,
-  Grid2x2,
-  Gauge,
-  Component,
-  Lightbulb,
-  CircleCheck,
-  TriangleAlert,
+  Rotate3d,
   X,
-  List,
-  Trash2,
+  Check,
+  ArrowUpRight,
+  ChevronRight,
 } from "lucide";
 const icons = {
-  BookOpen,
-  Wrench,
-  CircleHelp,
-  Box,
-  Layers,
-  Tags,
-  Rotate3d,
-  Minus,
+  ArrowRight,
+  ArrowLeft,
   Plus,
+  Minus,
   RotateCcw,
   Maximize,
   Minimize,
-  Cpu,
-  MemoryStick,
-  CircuitBoard,
-  Gpu,
-  HardDrive,
-  PlugZap,
-  PcCase,
-  ArrowRight,
-  ArrowLeft,
-  ChevronDown,
-  ChevronRight,
-  Check,
-  Grid2x2,
-  Gauge,
-  Component,
-  Lightbulb,
-  CircleCheck,
-  TriangleAlert,
+  Rotate3d,
   X,
-  List,
-  Trash2,
+  Check,
+  ArrowUpRight,
+  ChevronRight,
 };
-const symbols = [
-  "Cpu",
-  "CircuitBoard",
-  "MemoryStick",
-  "Gpu",
-  "HardDrive",
-  "PlugZap",
-  "PcCase",
-];
 const $ = (s) => document.querySelector(s);
-function icon(name) {
-  return (
-    '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    icons[name]
-      .map(
-        ([tag, attrs]) =>
-          "<" +
-          tag +
-          " " +
-          Object.entries(attrs)
-            .map(([k, v]) => k + '="' + v + '"')
-            .join(" ") +
-          "/>",
-      )
-      .join("") +
-    "</svg>"
-  );
-}
+const icon = (name) =>
+  `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">${icons[
+    name
+  ]
+    .map(
+      ([tag, attrs]) =>
+        `<${tag} ${Object.entries(attrs)
+          .map(([k, v]) => `${k}="${v}"`)
+          .join(" ")}/>`,
+    )
+    .join("")}</svg>`;
 document
   .querySelectorAll("i")
   .forEach((el) => (el.outerHTML = icon(el.dataset.i)));
 const button = (id, txt, cls = "") =>
-  '<button class="' + cls + '" id="' + id + '">' + txt + "</button>";
-let current = 0,
-  building = false,
-  done = [],
-  parts = Array(7).fill(0);
-try {
-  const state = JSON.parse(localStorage.pcLab);
-  if (state) {
-    done = state.done;
-    parts = state.parts;
-  }
-} catch {}
+  `<button id="${id}" class="${cls}">${txt}</button>`;
+const bind = (id, fn) => ($("#" + id).onclick = fn);
+const no = (n) => String(n + 1).padStart(2, "0");
+const names = [
+  "Processor",
+  "Motherboard",
+  "Memory",
+  "Graphics card",
+  "Storage",
+  "Power supply",
+  "Case",
+  "CPU cooler",
+];
+const subtitles = [
+  "Central processing unit",
+  "Main circuit board",
+  "Random access memory",
+  "Graphics processing unit",
+  "Solid-state drive",
+  "Power supply unit",
+  "Computer chassis",
+  "Air cooling",
+];
 const aside = $("aside"),
   dialog = $("dialog"),
   stage = $("#stage");
+let current = 0,
+  building = false,
+  done = [],
+  parts = starter.slice(),
+  prices = {},
+  budget = 1200,
+  saved = null,
+  undo = null;
+try {
+  const data = JSON.parse(localStorage.pcLab);
+  if (data) {
+    done = data.done;
+    parts = data.parts.length === 7 ? [...data.parts, 0] : data.parts;
+    prices = data.prices || {};
+    budget = data.budget ?? 1200;
+    saved = data.saved || null;
+  }
+} catch {}
+const money = (n) =>
+  n.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  });
+const price = (p) => prices[p.name] ?? p.price;
+const save = () => {
+  try {
+    localStorage.pcLab = JSON.stringify({ done, parts, prices, budget, saved });
+  } catch {}
+};
 $("#tags").innerHTML = lessons
-  .map(([name], i) => button("tag" + i, name))
+  .map(([name], i) =>
+    button(
+      "tag" + i,
+      `<span>${no(i)}</span><img id="thumb${i}" alt=""><b>${name}</b>`,
+    ),
+  )
   .join("");
 let view = () => {};
 try {
   view = computer(stage, select);
 } catch (e) {
-  console.error(e);
   stage.classList.add("fallback");
   stage.insertAdjacentHTML(
     "afterbegin",
-    '<div class="notice">Enable WebGL for the 3D view. Select a component to continue.</div>',
+    "<p>WebGL is unavailable. Use the parts index below.</p>",
   );
 }
-function select(i) {
-  current = i;
-  render();
-  if (building) picker(i);
-  else if (stage.classList.contains("big")) full();
-}
-const bind = (id, fn) => ($("#" + id).onclick = fn);
 function modal(title, body) {
-  dialog.innerHTML =
-    '<div class="row"><h2>' +
-    title +
-    "</h2>" +
-    button("close", icon("X")) +
-    "</div>" +
-    body;
+  dialog.innerHTML = `<div class="row"><h2 id="modalTitle">${title}</h2>${button("close", icon("X"))}</div>${body}`;
   bind("close", () => dialog.close());
   $("#close").ariaLabel = "Close";
   if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
 }
 dialog.onclick = (e) => {
-  const box = dialog.getBoundingClientRect();
+  const b = dialog.getBoundingClientRect();
   if (
     e.target === dialog &&
-    (e.clientX < box.left ||
-      e.clientX > box.right ||
-      e.clientY < box.top ||
-      e.clientY > box.bottom)
+    (e.clientX < b.left ||
+      e.clientX > b.right ||
+      e.clientY < b.top ||
+      e.clientY > b.bottom)
   )
     dialog.close();
 };
+function select(i) {
+  if (building) {
+    picker(i);
+    return;
+  }
+  current = i;
+  render();
+  if (stage.classList.contains("big")) full();
+  if (innerWidth < 801) {
+    $("#tag" + current).scrollIntoView?.({
+      inline: "center",
+      block: "nearest",
+    });
+    window.scrollTo?.(0, 0);
+  }
+}
 function menu() {
   modal(
-    "Lessons",
-    lessons
-      .map((l, i) =>
+    "Field guide",
+    names
+      .map((name, i) =>
         button(
           "lesson" + i,
-          icon(symbols[i]) +
-            l[1] +
-            icon(done.includes(i) ? "CircleCheck" : "ChevronRight"),
+          no(i) +
+            " / " +
+            name +
+            icon(done.includes(i) ? "Check" : "ArrowUpRight"),
           "item",
         ),
       )
       .join(""),
   );
-  lessons.forEach((_, i) =>
+  names.forEach((_, i) =>
     bind("lesson" + i, () => {
       dialog.close();
       building = false;
@@ -187,249 +181,285 @@ function menu() {
 function quiz() {
   const l = lessons[current];
   modal(
-    "Quick check",
-    "<p>" +
-      l[4] +
-      "</p>" +
-      l[5].map((a, i) => button("a" + i, a, "item")).join("") +
-      '<p role="status" id="feedback"></p>',
+    "Knowledge check",
+    `<p>${l[4]}</p>${l[5].map((a, i) => button("a" + i, a, "item")).join("")}<p role="status" id="feedback"></p>`,
   );
-  l[5].forEach((a, i) =>
+  l[5].forEach((_, i) =>
     bind("a" + i, () => {
+      const reason = l[3][[2, 1, 1, 1, 0, 0, 1, 1][current]][1];
       if (i !== l[6]) {
-        $("#feedback").textContent =
-          "Try again. " + l[3][[2, 1, 1, 1, 0, 0, 1][current]][1];
+        $("#feedback").textContent = "Try again. " + reason;
         return;
       }
       if (!done.includes(current)) done.push(current);
       render();
       modal(
-        "Correct!",
-        "<p>" +
-          l[5][i] +
-          " is right. You’ve completed " +
-          done.length +
-          " of 7 lessons.</p>" +
-          button(
-            "continue",
-            done.length === 7 ? "Open PC Builder" : "Next unfinished lesson",
-            "primary",
-          ),
+        "Correct",
+        `<p>${reason}</p>${button("continue", (done.length === 8 ? "Open PC builder" : "Next unfinished lesson") + icon("ArrowRight"), "primary")}`,
       );
       bind("continue", () => {
         dialog.close();
-        if (done.length === 7) {
+        if (done.length === 8) {
           building = true;
           render();
         } else
           select(
-            Array.from({ length: 7 }, (_, i) => (current + 1 + i) % 7).find(
-              (n) => !done.includes(n),
-            ),
+            lessons
+              .map((_, i) => (current + i + 1) % 8)
+              .find((i) => !done.includes(i)),
           );
       });
     }),
   );
 }
 function lesson() {
-  const [name, title, desc, topics] = lessons[current];
-  aside.innerHTML =
-    '<article><div class="row"><strong class="eyebrow">LESSON 0' +
-    (current + 1) +
-    " <em>/ 07</em></strong>" +
-    button("all", icon("List") + "All lessons" + icon("ChevronDown")) +
-    '</div><div class="steps">' +
-    lessons
-      .map(
-        (_, i) =>
-          '<b class="' +
-          (i === current ? "active" : done.includes(i) ? "done" : "") +
-          '"></b>',
-      )
-      .join("") +
-    '</div><div class="title"><span>' +
-    icon(symbols[current]) +
-    "</span><h1>" +
-    title +
-    "</h1></div><p>" +
-    desc +
-    "</p><hr><h3>Key concepts</h3>" +
-    topics
-      .map(
-        ([head, body], i) =>
-          '<div class="topic">' +
-          icon(["Grid2x2", "Gauge", "Component"][i]) +
-          "<div><strong>" +
-          head +
-          "</strong><p>" +
-          body +
-          "</p></div></div>",
-      )
-      .join("") +
-    button(
-      "quiz",
-      icon(done.includes(current) ? "CircleCheck" : "Lightbulb") +
-        (done.includes(current) ? "Quick check passed" : "Quick check") +
-        icon("ChevronRight"),
-      "check",
-    ) +
-    "</article><footer>" +
-    button("prev", icon("ArrowLeft"), "back") +
-    button(
-      "next",
-      (current === 6 ? "Open PC Builder" : "Next lesson") + icon("ArrowRight"),
-      "primary",
-    ) +
-    "</footer>";
-  bind("all", menu);
+  const [name, , desc, topics] = lessons[current];
+  aside.innerHTML = `<article><div class="kicker"><b></b> Lesson ${no(current)} / 08</div>
+ <h1 class="n${current}">${names[current]}</h1><div class="sub">${subtitles[current]}</div><p class="lead">${desc}</p>
+ <div class="gloss">${topics.map(([head, body]) => `<div><strong>${head}</strong><span>${body}</span></div>`).join("")}</div>
+ <div class="actions">${button("quiz", (done.includes(current) ? "Passed · retry" : "Quick check") + icon("ArrowUpRight"), "primary")}${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"))}</div></article>`;
   bind("quiz", quiz);
-  $("#prev").disabled = current === 0;
-  $("#prev").ariaLabel = "Previous lesson";
-  bind("prev", () => select(current - 1));
   bind("next", () => {
-    if (current === 6) {
+    if (current === 7) {
       building = true;
       render();
     } else select(current + 1);
   });
+  $("#pin").textContent = name + " ↗";
+}
+const issueList = (m) =>
+  m.errors.map((e) => `<p class="warning">${e.message}</p>`).join("");
+const status = (m) =>
+  m.errors.length
+    ? m.errors.length +
+      " fit or power warning" +
+      (m.errors.length === 1 ? "" : "s")
+    : m.count < 8
+      ? m.count + " / 8 installed"
+      : "Basic checks passed";
+function change(next) {
+  undo = { parts, prices: { ...prices } };
+  parts = next;
+  dialog.close();
+  render();
 }
 function picker(i) {
   modal(
-    lessons[i][1],
-    models[i]
-      .map(([name, spec], n) => {
+    names[i],
+    `<div class="row filter"><label><input type="checkbox" id="fits"> Hide new conflicts</label><select aria-label="Sort models" id="sort"><option value="default">Catalog order</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></div><div id="options"></div>${parts[i] != null ? button("remove", "Remove part", "link") : ""}`,
+  );
+  function choices() {
+    const list = models[i]
+      .map((p, n) => {
         const trial = parts.slice();
         trial[i] = n;
-        const warnings = conflicts(trial).filter(
-          ([a, b]) => i === a || i === b,
-        );
-        return button(
-          "model" + n,
-          "<div>" +
-            name +
-            "<small>" +
-            spec +
-            "</small>" +
-            warnings
-              .map((w) => '<small class="warn">' + w[2] + "</small>")
-              .join("") +
-            "</div>" +
-            (parts[i] === n ? icon("Check") : ""),
-          "item " + (parts[i] === n ? "picked" : ""),
-        );
+        const result = assess(trial, prices);
+        const warnings = result.errors.filter((e) => i === e.a || i === e.b);
+        return { p, n, result, warnings };
       })
-      .join("") +
-      (parts[i] != null
-        ? button("remove", icon("Trash2") + "Remove part", "remove")
-        : ""),
+      .filter((x) => !$("#fits").checked || !x.warnings.length);
+    const order = $("#sort").value;
+    if (order !== "default")
+      list.sort(
+        (a, b) => (price(a.p) - price(b.p)) * (order === "low" ? 1 : -1),
+      );
+    $("#options").innerHTML =
+      list
+        .map(({ p, n, result, warnings }) => {
+          const delta = result.cost - assess(parts, prices).cost;
+          return button(
+            "model" + n,
+            `<div>${parts[i] === n ? "✓ " : ""}${p.name}<small>${spec[i](p)}</small><small>Build ${money(result.cost)} ${delta ? "(" + (delta > 0 ? "+" : "") + money(delta) + ")" : ""}${result.load ? " · ~" + result.load + " W" : ""}${result.cost > budget ? " · over budget" : ""}</small>${issueList({ errors: warnings })}</div><b>${money(price(p))}</b>`,
+            "item " + (parts[i] === n ? "picked" : ""),
+          );
+        })
+        .join("") ||
+      "<p>No options fit. Clear the filter to see which parts conflict.</p>";
+    list.forEach(({ n }) =>
+      bind("model" + n, () => {
+        const next = parts.slice();
+        next[i] = n;
+        change(next);
+      }),
+    );
+  }
+  $("#sort").onchange = $("#fits").onchange = choices;
+  choices();
+  if ($("#remove"))
+    bind("remove", () => {
+      const next = parts.slice();
+      next[i] = null;
+      change(next);
+    });
+}
+function editPrices() {
+  const rows = resolve(parts);
+  modal(
+    "Budget & prices",
+    `<p>Enter store quotes in USD. Defaults are examples, excluding shipping, tax and software. Edits follow each model.</p><form><label class="item">Budget <input id="budget" type="number" min="0" max="999999" step=".01" required value="${budget}"></label>${rows.map((p, i) => (p ? `<label class="item">${p.name}<input id="cost${i}" type="number" min="0" max="999999" step=".01" required value="${price(p)}"></label>` : "")).join("")}<button class="primary">Apply prices</button></form>`,
   );
-  const save = (n) => {
-    parts[i] = n;
+  $("form").onsubmit = (e) => {
+    e.preventDefault();
+    budget = $("#budget").valueAsNumber;
+    rows.forEach((p, i) => {
+      if (p) prices[p.name] = $("#cost" + i).valueAsNumber;
+    });
     dialog.close();
     render();
   };
-  models[i].forEach((_, n) => bind("model" + n, () => save(n)));
-  if ($("#remove")) bind("remove", () => save(null));
+}
+const unit = (v, u) => (v == null ? "—" : v + " " + u);
+function metrics(m) {
+  const [c, b, r, g, s, p, t, f] = m.parts;
+  return {
+    "Parts total": money(m.cost),
+    "CPU cores / threads": c ? c.cores + " / " + c.threads : "—",
+    "System memory": unit(r?.gb, "GB"),
+    "Video memory": unit(g?.vram, "GB"),
+    Storage: unit(s?.tb, "TB"),
+    "Free M.2 SSD slots": b ? b.slots - Number(!!s) : "—",
+    "Estimated load": unit(m.load, "W"),
+    "PSU capacity": unit(p?.capacity, "W"),
+    "Power margin": unit(m.spare, "W"),
+    "GPU vendor PSU target": unit(g?.recommended, "W"),
+    "GPU space left": unit(m.clearance, "mm"),
+    "Cooler space left": unit(m.height, "mm"),
+  };
+}
+function summary() {
+  const m = assess(parts, prices),
+    old = saved && assess(saved.parts, saved.prices);
+  const stats = metrics(m),
+    prev = old && metrics(old);
+  const row = (key, value, before) =>
+    `<tr><th scope="row">${key}</th>${old ? `<td>${before}</td>` : ""}<td class="${old && value !== before ? "changed" : ""}">${value}</td></tr>`;
+  modal(
+    old ? "Compare builds" : "Build report",
+    `<div class="row actions">${button("snapshot", old ? "Replace saved build" : "Save for comparison", "primary")}${old ? button("restore", "Restore saved") : ""}${button("download", "Export CSV", "link")}</div>
+ <p>${status(m)} · ${money(Math.abs(budget - m.cost))} ${budget >= m.cost ? "under" : "over"} budget</p>${issueList(m)}
+ <table><thead><tr><th>Measure</th>${old ? "<th>Saved</th>" : ""}<th>Current</th></tr></thead><tbody>${Object.entries(
+   stats,
+ )
+   .map(([k, v]) => row(k, v, prev?.[k]))
+   .join(
+     "",
+   )}${m.parts.map((p, i) => row(names[i], p?.name || "Missing", old?.parts[i]?.name || "Missing")).join("")}</tbody></table>
+ <p class="fine">Load estimate = CPU allowance (${unit(m.parts[0]?.watts, "W")}) + reference graphics power (${unit(m.parts[3]?.watts, "W")}) + 75 W for other components. CPU allowances use AMD package budgets or Intel maximum turbo power. Actual draw depends on settings and workload. GPU maker recommendations are separate.</p>
+ <p class="fine">Before buying, verify BIOS support, memory profiles, cooling performance, PSU connectors, mounting hardware and cable space. Clearance assumes standard fans without a front radiator. Model shapes are illustrative.</p>`,
+  );
+  bind("snapshot", () => {
+    saved = { parts: parts.slice(), prices: { ...prices } };
+    save();
+    render();
+    summary();
+  });
+  if (old)
+    bind("restore", () => {
+      change(saved.parts.slice());
+      prices = { ...saved.prices };
+      render();
+    });
+  bind("download", () => {
+    const rows = [
+      ["Part", "Model", "Specification", "USD"],
+      ...m.parts.map((p, i) => [
+        names[i],
+        p?.name || "Missing",
+        p ? spec[i](p) : "",
+        p ? price(p) : "",
+      ]),
+      [],
+      ...Object.entries(stats),
+      ["Budget USD", budget],
+      ["Status", status(m)],
+      ...m.errors.map((e) => ["Warning", e.message]),
+      [
+        "Notes",
+        "Example or custom prices. Estimated load includes 75 W overhead. Verify specifications before purchase.",
+      ],
+    ];
+    const a = document.createElement("a");
+    a.download = "pc-lab.csv";
+    a.href = URL.createObjectURL(
+      new Blob(
+        [
+          rows
+            .map((row) => row.map((v) => '"' + v + '"').join(","))
+            .join("\r\n"),
+        ],
+        { type: "text/csv" },
+      ),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
 }
 function builder() {
-  const errors = conflicts(parts),
-    count = parts.filter((n) => n != null).length;
-  aside.innerHTML =
-    '<article><div class="row"><h1>PC Builder</h1>' +
-    button("reset", "Reset") +
-    '</div><p>Swap a model to see how it fits your build.</p><div class="status ' +
-    (errors.length ? "warn" : "") +
-    '">' +
-    icon(
-      errors.length ? "TriangleAlert" : count === 7 ? "CircleCheck" : "Box",
-    ) +
-    (errors.length
-      ? errors.length +
-        " compatibility " +
-        (errors.length === 1 ? "issue" : "issues")
-      : count === 7
-        ? "All basic checks passed"
-        : count + " of 7 parts installed") +
-    "</div>" +
-    errors.map((w) => '<p class="warning">' + w[2] + "</p>").join("") +
-    models
-      .map((opts, i) =>
-        button(
-          "pick" + i,
-          icon(symbols[i]) +
-            "<div><small>" +
-            lessons[i][0] +
-            "</small>" +
-            (opts[parts[i]]?.[0] || "Choose model") +
-            "</div>" +
-            icon(
-              errors.some(([a, b]) => a === i || b === i)
-                ? "TriangleAlert"
-                : "ChevronRight",
-            ),
-          "item",
-        ),
-      )
-      .join("") +
-    "<small>Illustrative model. Checks cover CPU socket, RAM type, board size, GPU length and recommended PSU wattage. Verify cooling, BIOS, connectors and clearances before buying.</small></article><footer>" +
-    button("summary", "View build summary" + icon("ArrowRight"), "primary") +
-    "</footer>";
-  models.forEach((_, i) => bind("pick" + i, () => select(i)));
+  const m = assess(parts, prices);
+  aside.innerHTML = `<article><div class="row"><h1>Your build</h1>${button("reset", "Reset", "link")}</div>
+ <div class="row budget">${button("prices", money(m.cost) + " / " + money(budget) + icon("ArrowUpRight"))}<span>${money(Math.abs(budget - m.cost))} ${m.cost > budget ? "over" : "left"}</span></div>
+ <small>USD · Example prices. Select the total to edit.</small>
+ <div class="row verdict"><strong>${status(m)}</strong>${undo ? button("undo", "Undo", "link") : ""}</div>${issueList(m)}
+ ${m.parts.map((p, i) => button("pick" + i, `<span>${lessons[i][0]}</span><b>${p?.name || "Choose model"}</b><span>${p ? money(price(p)) : "+"}</span>${icon("ChevronRight")}`, "part " + (m.errors.some((e) => [e.a, e.b].includes(i)) ? "bad" : ""))).join("")}
+ <div class="actions">${button("summary", (saved ? "Compare builds" : "Build report") + icon("ArrowUpRight"), "primary")}${button("saveBuild", saved ? "Update saved" : "Save build")}</div></article>`;
+  $("#metrics").innerHTML = [
+    ["Est. load", unit(m.load, "W")],
+    ["PSU margin", unit(m.spare, "W")],
+    ["GPU space", unit(m.clearance, "mm")],
+    ["Cooler space", unit(m.height, "mm")],
+  ]
+    .map(([k, v]) => `<div>${k}<b>${v}</b></div>`)
+    .join("");
+  models.forEach((_, i) => bind("pick" + i, () => picker(i)));
+  bind("prices", editPrices);
+  bind("summary", summary);
+  bind("saveBuild", () => {
+    if (saved) {
+      summary();
+      return;
+    }
+    saved = { parts: parts.slice(), prices: { ...prices } };
+    render();
+    summary();
+  });
+  if (undo)
+    bind("undo", () => {
+      parts = undo.parts;
+      prices = undo.prices;
+      undo = null;
+      render();
+    });
   bind("reset", () => {
     modal(
-      "Reset build?",
-      button("starter", "Restore starter PC", "item") +
+      "Reset build",
+      button("starter", "Restore starter build", "item") +
         button("empty", "Remove all parts", "item"),
     );
-    for (const id of ["starter", "empty"])
-      bind(id, () => {
-        parts.fill(id === "empty" ? null : 0);
-        dialog.close();
-        render();
-      });
+    bind("empty", () => change(starter.map(() => null)));
+    bind("starter", () => change(starter.slice()));
   });
-  bind("summary", () =>
-    modal(
-      "Build summary",
-      "<p>" +
-        $(".status").textContent +
-        "</p>" +
-        errors.map((w) => '<p class="warning">' + w[2] + "</p>").join("") +
-        models
-          .map(
-            (opts, i) =>
-              '<div class="summary"><strong>' +
-              lessons[i][0] +
-              "</strong> · " +
-              (opts[parts[i]]?.[0] || "Missing") +
-              "<small>" +
-              (opts[parts[i]]?.[1] || "") +
-              "</small></div>",
-          )
-          .join(""),
-    ),
-  );
 }
 function render() {
-  try {
-    localStorage.pcLab = JSON.stringify({ done, parts });
-  } catch {}
-  $("#progress").innerHTML =
-    '<b style="--pct:' +
-    (done.length / 7) * 100 +
-    '%"></b>' +
-    done.length +
-    " / 7 <span>completed</span>";
+  save();
+  document.body.classList.toggle("building", building);
+  $("#progress").innerHTML = `<span>${done.length} / 8</span> checks`;
   $("#learn").classList.toggle("on", !building);
   $("#build").classList.toggle("on", building);
   lessons.forEach((_, i) => {
-    const t = $("#tag" + i);
-    t.className =
+    const el = $("#tag" + i);
+    el.className =
       (!building && current === i ? "active " : "") +
       (building && parts[i] == null ? "missing" : "");
+    el.querySelector("span").textContent = building
+      ? parts[i] == null
+        ? "+"
+        : no(i)
+      : done.includes(i)
+        ? "✓"
+        : no(i);
   });
   building ? builder() : lesson();
-  view("select", building ? -1 : current, building ? parts : Array(7).fill(0));
+  view("select", building ? -1 : current, building ? parts : starter);
 }
 bind("learn", () => {
   building = false;
@@ -442,24 +472,16 @@ bind("build", () => {
 bind("progress", menu);
 bind("help", () =>
   modal(
-    "Explore PC Lab",
-    "<p>Drag the PC to rotate it. Use + and − to zoom. Choose Exploded to separate parts, then select a label to learn about it.</p><p>Pass each quick check to track your progress. You can open PC Builder at any time and try mismatched parts to see why they conflict.</p><p>The cooler and side cover are omitted for visibility. Model shapes are illustrative. Your build and progress stay in this browser.</p>",
+    "Using PC Lab",
+    "<p>Pick a part below or click it in the tower. Drag to rotate. Isolate pulls one component out for a closer look. The cooler is hidden during most lessons so the CPU is visible.</p><p>Pass a quick check to mark a lesson complete. Open PC builder at any time to swap parts, set a budget and save a build for comparison. Your work stays in this browser.</p><p>The report explains power estimates and fit checks. Always check the exact manufacturer specifications before ordering.</p>",
   ),
 );
 lessons.forEach((_, i) => bind("tag" + i, () => select(i)));
-for (const id of ["plus", "minus", "home"]) bind(id, () => view(id));
-for (const id of ["assembled", "explode"])
-  bind(id, () => {
-    if (!$("#" + id).classList.contains("on")) {
-      for (const k of ["assembled", "explode"])
-        $("#" + k).classList.toggle("on");
-      view("spread");
-    }
-  });
-bind("labels", () => {
-  stage.classList.toggle("hidden");
-  view("redraw");
-});
+for (const id of ["plus", "minus", "home", "assembled"])
+  bind(id, () => view(id));
+bind("pin", () => view("solo"));
+bind("solo", () => view("solo"));
+bind("explode", () => view("spread"));
 function full() {
   const big = stage.classList.toggle("big");
   $("#full").innerHTML = icon(big ? "Minimize" : "Maximize");
