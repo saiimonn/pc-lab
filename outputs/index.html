@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PC Lab — Explore and build a PC</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="37" height="38" viewBox="0 0 38 38" fill="#009984">
+          <path d="M19 1 36 10 19 19 2 10Z" />
+          <path d="M2 13 17.5 21V37L2 28Z" fill="#087769" />
+          <path d="M20.5 21 36 13V28L20.5 37Z" fill="#25baa1" />
+          <path d="M7 19 13 22V25L7 22Z" fill="white" /></svg
+        >PC Lab
+      </div>
+      <nav>
+        <button id="learn"><i data-i="BookOpen"></i>Learn</button
+        ><button id="build"><i data-i="Wrench"></i>PC Builder</button>
+      </nav>
+      <div class="tools">
+        <button id="progress"></button
+        ><button title="Help" id="help"><i data-i="CircleHelp"></i></button>
+      </div>
+    </header>
+    <main>
+      <section id="stage" aria-label="Interactive computer">
+        <div id="top">
+          <div class="switch">
+            <button id="assembled" class="on">
+              <i data-i="Box"></i>Assembled</button
+            ><button id="explode"><i data-i="Layers"></i>Exploded</button>
+          </div>
+          <button id="labels"><i data-i="Tags"></i>Labels<b></b></button>
+        </div>
+        <svg class="lines" aria-hidden="true"></svg>
+        <div id="tags"></div>
+        <div id="bottom">
+          <span><i data-i="Rotate3d"></i>Drag to rotate</span>
+          <div class="switch">
+            <button id="minus" title="Zoom out"><i data-i="Minus"></i></button
+            ><button id="plus" title="Zoom in"><i data-i="Plus"></i></button
+            ><button id="home" title="Reset camera">
+              <i data-i="RotateCcw"></i>
+            </button>
+          </div>
+          <button id="full" title="Expand view">
+            <i data-i="Maximize"></i>
+          </button>
+        </div>
+      </section>
+      <aside></aside>
+    </main>
+    <dialog></dialog>
+  </body>
+</html>
