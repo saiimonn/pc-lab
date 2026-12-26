@@ -1,0 +1,18 @@
+{
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "jsdom": "^29.1.1",
+    "lucide": "^1.96.0",
+    "three": "^0.180.0"
+  },
+  "name": "pc-lab",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --outfile=outputs/app.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  }
+}
