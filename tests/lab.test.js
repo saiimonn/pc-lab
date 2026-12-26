@@ -2,28 +2,39 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
-import { conflicts, models, lessons } from "../src/data.js";
-test("all model combinations agree with the displayed specifications", () => {
-  const builds = models.reduce(
-    (list, opts) => list.flatMap((b) => opts.map((_, i) => [...b, i])),
-    [[]],
-  );
-  assert.equal(builds.length, 288);
-  for (const build of builds) {
-    const [cpu, board, ram, gpu, , psu, tower] = build.map(
-      (n, i) => models[i][n][1],
-    );
-    const expected = [
-      !board.includes(cpu.split(" ")[0]),
-      !board.includes(ram.split(" ")[0]),
-      board.endsWith("· ATX") && !tower.startsWith("ATX"),
-      parseFloat(gpu.split(" · ")[1]) > parseFloat(tower.split(" · ")[1]),
-      parseInt(gpu.split(" · ")[2]) > parseInt(psu),
+import { lessons } from "../src/data.js";
+import { models, assess, starter } from "../src/catalog.js";
+test("all 388,800 configurations flag the relevant constraints", () => {
+  let count = 0;
+  const ids = starter.slice();
+  function walk(i) {
+    if (i < ids.length) {
+      models[i].forEach((_, n) => {
+        ids[i] = n;
+        walk(i + 1);
+      });
+      return;
+    }
+    const m = assess(ids),
+      [c, b, r, g, s, p, t, f] = m.parts;
+    const checks = [
+      c.socket !== b.socket,
+      b.ddr !== r.ddr,
+      b.size === "ATX" && t.size === "mATX",
+      g.length > t.gpuMax,
+      f.height > t.coolerMax,
+      g.recommended > p.capacity,
+      c.watts + g.watts + 75 > p.capacity,
     ];
-    const issues = conflicts(build);
-    assert.equal(issues.length, expected.filter(Boolean).length, build.join());
+    assert.equal(m.errors.length, checks.filter(Boolean).length);
+    assert.equal(m.spare, p.capacity - c.watts - g.watts - 75);
+    count++;
   }
-  assert.deepEqual(conflicts(Array(7).fill(null)), []);
+  walk(0);
+  assert.equal(count, 388800);
+  assert.equal(assess(starter).cost, 1058);
+  assert.equal(assess(starter).clearance, 132.8);
+  assert.equal(assess(starter.map(() => null)).load, null);
 });
 function open(saved) {
   const page = new JSDOM(readFileSync("outputs/index.html", "utf8"), {
@@ -62,7 +73,7 @@ test("quizzes allow retries and record each lesson once", () => {
     click("a" + l[6]);
     click("continue");
   });
-  assert.match(get("progress").textContent, /7 \/ 7/);
+  assert.match(get("progress").textContent, /8 \/ 8/);
   assert.ok(get("summary"));
   w.close();
 });
@@ -74,7 +85,7 @@ test("swap, troubleshoot, persist, remove, rebuild", () => {
   assert.match(w.document.body.textContent, /ASUS recommends/);
   click("tag5");
   click("model1");
-  assert.match(w.document.body.textContent, /All basic checks passed/);
+  assert.match(w.document.body.textContent, /Basic checks passed/);
   const next = open(w.localStorage.pcLab);
   next.click("build");
   assert.match(next.get("pick3").textContent, /4080/);
@@ -86,10 +97,34 @@ test("swap, troubleshoot, persist, remove, rebuild", () => {
   click("close");
   click("reset");
   click("empty");
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 8; i++) {
     click("pick" + i);
     click("model0");
   }
-  assert.match(w.document.body.textContent, /All basic checks passed/);
+  assert.match(w.document.body.textContent, /Basic checks passed/);
+  w.close();
+});
+
+test("edit quotes, save, compare, undo, restore and filter", () => {
+  const { click, get, w } = open();
+  click("build");
+  click("prices");
+  get("cost0").value = 100;
+  get("budget").value = 900;
+  w.document.querySelector("form").requestSubmit();
+  assert.match(get("prices").textContent, /979/);
+  click("saveBuild");
+  click("close");
+  click("pick3");
+  click("fits");
+  assert.equal(get("model1"), null);
+  click("fits");
+  click("model1");
+  click("summary");
+  assert.match(w.document.querySelector("table").textContent, /4080/);
+  click("restore");
+  assert.match(get("pick3").textContent, /4060/);
+  click("undo");
+  assert.match(get("pick3").textContent, /4080/);
   w.close();
 });
