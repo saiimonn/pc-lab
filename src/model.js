@@ -1,3 +1,4 @@
+import { resolve } from "./catalog";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -7,24 +8,24 @@ export function computer(stage, choose) {
   stage.prepend(canvas);
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 90);
-  scene.add(new T.HemisphereLight(0xffffff, 0xbccbe5, 1.65));
+  scene.add(new T.HemisphereLight(0xffffff, 0xffe4bf, 1.65));
   for (const [x, y, z, p] of [
     [3, 6, 4, 2.3],
     [-4, 1, 3, 1.1],
     [2, 2, -4, 2],
   ]) {
-    const l = new T.DirectionalLight(0xf1f7ff, p);
+    const l = new T.DirectionalLight(0xfff8ee, p);
     l.position.set(x, y, z);
     scene.add(l);
   }
-  const black = 0x181c24,
-    dark = 0x0c1016,
-    gray = 0x393f49,
-    silver = 0x939da9,
-    light = 0xcbd1d9,
-    mint = 0x5de9d6;
+  const black = 0x292925,
+    dark = 0x161614,
+    gray = 0x494944,
+    silver = 0xadaea4,
+    light = 0xe2ded2,
+    mint = 0xff632c;
   const mats = new Map(),
-    groups = Array.from({ length: 7 }, () => new T.Group());
+    groups = Array.from({ length: 8 }, () => new T.Group());
   scene.add(...groups);
   let part = 6;
   function mesh(g, c, x, y, z, a = 0, b = 0, r = 0) {
@@ -37,7 +38,7 @@ export function computer(stage, choose) {
               color: c,
               metalness: 0.29,
               roughness: 0.56,
-              emissive: c === mint ? 0x197e71 : 0,
+              emissive: c === mint ? 0xb33100 : 0,
             }),
       );
     const o = new T.Mesh(g, mats.get(c));
@@ -132,7 +133,7 @@ export function computer(stage, choose) {
       const a = (i * 2 * Math.PI) / 9;
       const blade = mesh(
         new T.SphereGeometry(1, 16, 10),
-        0x546975,
+        0x68665f,
         Math.cos(a) * R * 0.51,
         Math.sin(a) * R * 0.51,
         0.127,
@@ -142,9 +143,9 @@ export function computer(stage, choose) {
       );
       blade.scale.set(0.42 * R, 0.164 * R, 0.048);
     }
-    ring(0, 0, 0.153, 0.89 * R, 0.036, 0x298a87);
+    ring(0, 0, 0.153, 0.89 * R, 0.036, 0x943d22);
     ring(0, 0, 0.18, 0.89 * R, 0.019, mint);
-    ring(0, 0, 0.172, 0.82 * R, 0.008, 0xacfff3);
+    ring(0, 0, 0.172, 0.82 * R, 0.008, 0xffc294);
     disc(0, 0, 0.16, 0.29 * R, 0.084, black);
     disc(0, 0, 0.206, 0.205 * R, 0.014, gray);
     ring(0, 0, 0.218, 0.21 * R, 0.007, mint);
@@ -176,7 +177,7 @@ export function computer(stage, choose) {
     for (let j of [-1, 1])
       disc(-0.94 + i * 0.87, -1.56 + j * 0.336, 1, 0.024, 0.02, silver);
   part = 1;
-  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, 0x222933);
+  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, 0x30322a);
   for (let i = 0; i < 26; i++) {
     let x = -1.73 + i * 0.097;
     box(x, 0.38, -0.628, 0.009, 2.62, 0.01, gray);
@@ -226,7 +227,7 @@ export function computer(stage, choose) {
   part = 0;
   box(-0.73, 0.913, -0.526, 0.996, 0.959, 0.146, dark);
   box(-0.73, 0.913, -0.42, 0.883, 0.866, 0.12, silver, 0.025);
-  box(-0.73, 0.913, -0.33, 0.798, 0.786, 0.08, 0x156354);
+  box(-0.73, 0.913, -0.33, 0.798, 0.786, 0.08, 0x40614a);
   box(-0.73, 0.913, -0.26, 0.714, 0.701, 0.1, light, 0.046);
   print("RYZEN", -0.73, 0.91, -0.201, 0.59, 0.148, "#323842");
   for (let i of [-1, 1])
@@ -276,6 +277,13 @@ export function computer(stage, choose) {
       0.021,
       i % 2 ? black : gray,
     );
+  part = 7;
+  for (let i = 0; i < 22; i++)
+    box(-0.73, 0.42 + i * 0.047, 0.12, 1.05, 0.025, 0.65, silver);
+  for (let i of [-1, 1])
+    for (let j of [-1, 1])
+      disc(-0.73 + i * 0.4, 0.91 + j * 0.4, 0.13, 0.045, 0.72, gray);
+  fan(-0.73, 0.91, 0.51, 0.55, 0);
   // Batch static meshes by material for each removable part
   for (let group of groups) {
     const batches = new Map();
@@ -298,6 +306,7 @@ export function computer(stage, choose) {
     [-0.15, 0.155, -0.355],
     [-1.59, -1.54, 1],
     [2.28, 1.37, 0.15],
+    [-0.73, 0.91, 0.73],
   ];
   let yaw = 0.56,
     pitch = 0.29,
@@ -314,73 +323,90 @@ export function computer(stage, choose) {
     [0.37, 0.07, 1.6],
     [-0.66, -0.48, 0.82],
     [0, 0, 0],
+    [-0.48, 0.42, 3.3],
   ];
+
+  // Generate the parts index from the same geometry as the workstation.
+  const centers = groups.map((g) =>
+    new T.Box3().setFromObject(g).getCenter(new T.Vector3()),
+  );
+  const sizes = groups.map((g) =>
+    new T.Box3().setFromObject(g).getSize(new T.Vector3()).length(),
+  );
+  renderer.setSize(210, 146, false);
+  groups.forEach((g, i) => {
+    groups.forEach((o) => (o.visible = o === g));
+    const extent = sizes[i] * 0.45;
+    cam.top = extent;
+    cam.bottom = -extent;
+    cam.left = -extent * 1.44;
+    cam.right = -cam.left;
+    cam.position.copy(centers[i]).add(new T.Vector3(i === 2 ? 8 : 5, 5, 10));
+    cam.lookAt(centers[i]);
+    cam.updateProjectionMatrix();
+    renderer.render(scene, cam);
+    document.querySelector("#thumb" + i).src = canvas.toDataURL();
+  });
+  let isolated = false,
+    installed = [],
+    building = false;
+  const pin = stage.querySelector("#pin");
   function draw() {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
+    const solo = isolated && installed[active];
     const scale =
-      (Math.min(w / (w < 600 ? 7.2 : 8.65), h / 7.05) * zoom) /
-      (spread ? 1.28 : 1);
+      zoom *
+      (solo
+        ? Math.min(w, h) / (sizes[active] * 1.32)
+        : Math.min(w / 6.5, h / 6.35) / (spread ? 1.31 : 1));
     cam.left = -(cam.right = w / scale / 2);
     cam.bottom = -(cam.top = h / scale / 2);
-    cam.position.set(
-      12 * Math.sin(yaw) * Math.cos(pitch),
-      12 * Math.sin(pitch),
-      12 * Math.cos(yaw) * Math.cos(pitch),
-    );
-    cam.lookAt(0.1, -0.05, 0);
-    cam.updateProjectionMatrix();
-    groups.forEach((g, i) =>
-      g.position.set(...(spread ? shifts[i] : [0, 0, 0])),
-    );
+    groups.forEach((g, i) => {
+      g.visible = solo
+        ? i === active
+        : !!installed[i] && (i !== 7 || building || active === 7 || spread);
+      g.position.set(...(spread && !solo ? shifts[i] : [0, 0, 0]));
+    });
     groups[3].position.x += 1.88 * (groups[3].scale.x - 1);
+    const center = solo
+      ? centers[active]
+          .clone()
+          .multiply(groups[active].scale)
+          .add(groups[active].position)
+      : new T.Vector3(0.1, -0.05, 0);
+    cam.position
+      .set(
+        12 * Math.sin(yaw) * Math.cos(pitch),
+        12 * Math.sin(pitch),
+        12 * Math.cos(yaw) * Math.cos(pitch),
+      )
+      .add(center);
+    cam.lookAt(center);
+    cam.updateProjectionMatrix();
     renderer.render(scene, cam);
-    const left = [0, 1, 3, 5],
-      right = [6, 2, 4];
+    pin.hidden = !!solo || !installed[active] || building;
     const lines = stage.querySelector("svg.lines");
-    lines.innerHTML = anchors
-      .map((a, i) => {
-        let p = new T.Vector3(...a)
-          .multiply(groups[i].scale)
-          .add(groups[i].position)
-          .project(cam);
-        const x = ((1 + p.x) * w) / 2,
-          y = ((1 - p.y) * h) / 2,
-          l = left.includes(i),
-          label = stage.querySelector("#tag" + i);
-        const dy =
-          h / 2 +
-          ([-1.49, -0.54, 0.46, 1.5][left.indexOf(i)] ??
-            [-1.35, -0.21, 0.96][right.indexOf(i)]) *
-            Math.min(h * 0.165, w * 0.147);
-        const dx = l ? Math.max(12, w * 0.055) : w - Math.max(12, w * 0.055);
-        label.style.top = dy + "px";
-        label.style.left = dx - (l ? 0 : label.offsetWidth) + "px";
-        const end = dx + (l ? 1 : -1) * (label.offsetWidth - 3);
-        const mid = end + (x - end) * 0.45;
-        if (!groups[i].visible) return "";
-        return (
-          '<g class="' +
-          (active === i ? "focus" : "") +
-          '"><path d="M' +
-          end +
-          " " +
-          dy +
-          " H" +
-          mid +
-          " L" +
-          x +
-          " " +
-          y +
-          '"/><circle cx="' +
-          x +
-          '" cy="' +
-          y +
-          '" r="5"/></g>'
-        );
-      })
-      .join("");
+    if (pin.hidden) {
+      lines.innerHTML = "";
+      return;
+    }
+    const p = new T.Vector3(...anchors[active])
+      .multiply(groups[active].scale)
+      .add(groups[active].position)
+      .project(cam);
+    const x = ((1 + p.x) * w) / 2,
+      y = ((1 - p.y) * h) / 2;
+    const left = x < w * 0.56;
+    const dest = left ? w * 0.06 : w * 0.94;
+    const top = Math.max(
+      65,
+      Math.min(h - 75, y + (y < h / 2 ? -1 : 1) * h * 0.11),
+    );
+    pin.style.left = dest - (left ? 0 : pin.offsetWidth) + "px";
+    pin.style.top = top + "px";
+    lines.innerHTML = `<path d="M${dest} ${top} H${(dest + x) * 0.5} L${x} ${y}"/><circle cx="${x}" cy="${y}" r="11"/><circle cx="${x}" cy="${y}" r="4"/>`;
   }
   new ResizeObserver(() => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -409,12 +435,12 @@ export function computer(stage, choose) {
         ray = new T.Raycaster();
       ray.setFromCamera(
         {
-          x: (2 * (e.clientX - rect.left)) / w - 1,
-          y: 1 - (2 * (e.clientY - rect.top)) / h,
+          x: (2 * (e.clientX - rect.left)) / rect.width - 1,
+          y: 1 - (2 * (e.clientY - rect.top)) / rect.height,
         },
         cam,
       );
-      const hit = ray.intersectObjects(groups)[0];
+      const hit = ray.intersectObjects(groups.filter((g) => g.visible))[0];
       if (hit) choose(groups.indexOf(hit.object.parent));
     }
     drag = null;
@@ -432,15 +458,29 @@ export function computer(stage, choose) {
         0.65,
         2.3,
       );
-    if (action === "spread") spread = !spread;
+    if (action === "spread") {
+      spread = !spread;
+      isolated = false;
+    }
+    if (action === "solo") {
+      isolated = !isolated;
+      spread = false;
+    }
+    if (action === "assembled") {
+      isolated = spread = false;
+    }
+    stage.dataset.mode = isolated ? "solo" : spread ? "spread" : "assembled";
     if (action === "select") {
-      active = index;
-      groups.forEach((g, i) => (g.visible = parts[i] != null));
-      groups[3].scale.x = parts[3] === 1 ? 1.22 : 1;
-      groups[1].scale.y = parts[1] === 1 ? 1.07 : 1;
-      groups[6].scale.x = parts[6] === 1 ? 0.94 : 1;
-      groups[2].scale.z = parts[2] === 1 ? 1.14 : 1;
-      groups[4].scale.x = parts[4] === 1 ? 0.97 : 1;
+      building = index < 0;
+      active = building ? 0 : index;
+      installed = resolve(parts);
+      if (building) isolated = false;
+      stage.dataset.mode = isolated ? "solo" : spread ? "spread" : "assembled";
+      groups[3].scale.x = (installed[3]?.length || 227.2) / 285;
+      groups[1].scale.y = installed[1]?.size === "ATX" ? 1.07 : 1;
+      groups[6].scale.x = installed[6]?.size === "mATX" ? 0.94 : 1;
+      groups[2].scale.z = installed[2]?.ddr === 4 ? 1.14 : 1;
+      groups[7].scale.z = (installed[7]?.height || 158) / 158;
       for (let i of [0, 5])
         for (let obj of groups[i].children)
           if (obj.material.map) {
@@ -449,12 +489,10 @@ export function computer(stage, choose) {
             ctx.clearRect(0, 0, 512, 96);
             ctx.fillText(
               i
-                ? parts[i]
-                  ? "RM850"
-                  : "RM650"
-                : parts[i] === 1
-                  ? "CORE"
-                  : "RYZEN",
+                ? installed[5]?.name.split(" ")[1] || ""
+                : installed[0]?.socket === "AM5"
+                  ? "RYZEN"
+                  : "CORE",
               256,
               78,
               502,
