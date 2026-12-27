@@ -990,3 +990,4 @@ thead th:not(:first-child) {
     max-width: 95px;
   }
 }
+#app { display: contents; }

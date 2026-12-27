@@ -5,7 +5,7 @@ import { resolve, models } from "./catalog";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-export function computer(stage, choose) {
+export function computer(stage, choose, thumbnail) {
   const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
   const canvas = renderer.domElement;
   stage.prepend(canvas);
@@ -410,7 +410,7 @@ export function computer(stage, choose) {
     cam.lookAt(centers[i]);
     cam.updateProjectionMatrix();
     renderer.render(scene, cam);
-    document.querySelector("#thumb" + i).src = canvas.toDataURL();
+    thumbnail(i, canvas.toDataURL());
   });
   let isolated = false,
     installed = [],
@@ -479,11 +479,12 @@ export function computer(stage, choose) {
     pin.style.top = top + "px";
     lines.innerHTML = `<path d="M${dest} ${top} H${(dest + x) * 0.5} L${x} ${y}"/><circle cx="${x}" cy="${y}" r="11"/><circle cx="${x}" cy="${y}" r="4"/>`;
   }
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(stage.clientWidth, stage.clientHeight);
     draw();
-  }).observe(stage);
+  });
+  observer.observe(stage);
   let drag;
   canvas.onpointerdown = (e) => {
     drag = [e.clientX, e.clientY, yaw, pitch];
@@ -528,7 +529,7 @@ export function computer(stage, choose) {
     drag = null;
   };
   canvas.onpointercancel = () => (drag = null);
-  return (action, index, parts) => {
+  function update(action, index, parts) {
     if (action === "home") {
       yaw = 0.56;
       pitch = 0.29;
@@ -591,5 +592,14 @@ export function computer(stage, choose) {
           }
     }
     draw();
+  }
+  return {
+    update,
+    dispose() {
+      observer.disconnect();
+      disposeModel(scene);
+      renderer.dispose();
+      canvas.remove();
+    },
   };
 }
