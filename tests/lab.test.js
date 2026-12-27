@@ -4,12 +4,12 @@ import { readFileSync } from "node:fs";
 import { JSDOM, VirtualConsole } from "jsdom";
 import { lessons } from "../src/data.js";
 import { models, assess, starter } from "../src/catalog.js";
-test("all 388,800 configurations flag the relevant constraints", () => {
+test("original 388,800 configurations flag the relevant constraints", () => {
   let count = 0;
   const ids = starter.slice();
   function walk(i) {
-    if (i < ids.length) {
-      models[i].forEach((_, n) => {
+    if (i < 8) {
+      models[i].slice(0, [9, 5, 6, 5, 6, 4, 4, 3][i]).forEach((_, n) => {
         ids[i] = n;
         walk(i + 1);
       });
@@ -108,6 +108,8 @@ test("swap, troubleshoot, persist, remove, rebuild", () => {
 test("edit quotes, save, compare, undo, restore and filter", () => {
   const { click, get, w } = open();
   click("build");
+  get("currency").value = "USD";
+  get("currency").dispatchEvent(new w.Event("change"));
   click("prices");
   get("cost0").value = 100;
   get("budget").value = 900;
@@ -126,5 +128,106 @@ test("edit quotes, save, compare, undo, restore and filter", () => {
   assert.match(get("pick3").textContent, /4060/);
   click("undo");
   assert.match(get("pick3").textContent, /4080/);
+  w.close();
+});
+
+import { replica, disposeModel } from "../src/replica.js";
+import { Box3, Vector3 } from "three";
+import { currencyFor, rates } from "../src/currency.js";
+test("all catalog models have valid geometry and price", () => {
+  for (const [i, options] of models.entries())
+    for (const [n, p] of options.entries()) {
+      const mesh = replica(i, p);
+      const size = new Box3().setFromObject(mesh).getSize(new Vector3());
+      assert.ok(
+        size.toArray().every((v) => v > 0 && Number.isFinite(v)),
+        p.name,
+      );
+      disposeModel(mesh);
+      const trial = starter.slice();
+      trial[i] = n;
+      const result = assess(trial);
+      assert.ok(
+        Number.isFinite(result.cost) && Number.isFinite(result.load),
+        p.name,
+      );
+    }
+});
+test("currency changes preserve old builds, edits and optional parts", () => {
+  const { click, get, w } = open(
+    JSON.stringify({ done: [], parts: Array(8).fill(0) }),
+  );
+  click("build");
+  assert.equal(get("currency").value, "PHP");
+  assert.match(get("prices").textContent, /₱/);
+  click("group1");
+  click("pick10");
+  click("model1");
+  click("prices");
+  get("cost10").value = "1999.95";
+  w.document.querySelector("form").requestSubmit();
+  for (const code of Object.keys(rates)) {
+    get("currency").value = code;
+    get("currency").dispatchEvent(new w.Event("change"));
+    assert.equal(
+      get("pick10").querySelectorAll("span")[1].textContent,
+      currencyFor(code).money(currencyFor("PHP").usd(1999.95)),
+    );
+  }
+  const next = open(w.localStorage.pcLab);
+  next.click("build");
+  assert.equal(next.get("currency").value, "ZAR");
+  assert.match(next.get("pick10").textContent, /WD Blue/);
+  next.w.close();
+  w.close();
+});
+test("integrated graphics, add-ons, desk power and radiator clearance", () => {
+  const a = starter.slice();
+  a[3] = 13;
+  a[0] = 6;
+  assert.ok(assess(a).errors.some((e) => e.message.includes("integrated")));
+  a[0] = 12;
+  assert.equal(assess(a).errors.length, 0);
+  a[23] = 1;
+  assert.equal(assess(a).load, 163);
+  a[10] = 1;
+  a[8] = 0;
+  assert.equal(assess(a).storage, 6);
+  assert.equal(assess(a).freeSlots, 0);
+  a[3] = 1;
+  a[6] = 3;
+  a[7] = 3;
+  assert.ok(assess(a).clearance < 0);
+});
+test("search, inspect and install an Arc card and export a peso quote", async () => {
+  const { click, get, w } = open();
+  click("build");
+  click("pick3");
+  get("search").value = "Arc B580";
+  get("search").dispatchEvent(new w.Event("input"));
+  assert.equal(w.document.querySelectorAll(".option").length, 1);
+  click("inspect9");
+  click("install");
+  assert.match(get("pick3").textContent, /Arc B580/);
+  click("group4");
+  click("pick24");
+  click("model1");
+  click("summary");
+  let file;
+  w.URL.createObjectURL = (blob) => {
+    file = blob;
+    return "blob:test";
+  };
+  w.HTMLAnchorElement.prototype.click = () => {};
+  click("download");
+  const reader = new w.FileReader();
+  const data = await new Promise((resolve) => {
+    reader.onload = () => resolve(reader.result);
+    reader.readAsText(file);
+  });
+  assert.match(data, /"PHP"/);
+  assert.match(data, /Arc B580/);
+  assert.match(data, /Logitech G Pro X TKL/);
+  assert.doesNotMatch(data, /undefined|NaN/);
   w.close();
 });
