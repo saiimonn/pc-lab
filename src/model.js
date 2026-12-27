@@ -1,3 +1,4 @@
+import { finish, blade, pcbMaterial, ventMaterial } from "./finish.js";
 import { replica, disposeModel } from "./replica.js";
 import { resolve } from "./catalog";
 import * as T from "three";
@@ -9,6 +10,7 @@ export function computer(stage, choose) {
   stage.prepend(canvas);
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 90);
+  finish(scene, renderer, 0.32);
   scene.add(new T.HemisphereLight(0xffffff, 0xffe4bf, 1.65));
   for (const [x, y, z, p] of [
     [3, 6, 4, 2.3],
@@ -112,7 +114,7 @@ export function computer(stage, choose) {
       disc(i * 1.992, j * 1.99, 1.041, 0.019, 0.01, dark);
     }
   }
-  box(-0.23, 2.131, 0, 3.05, 0.015, 1.61, dark);
+  box(-0.23, 2.131, 0, 3.05, 0.015, 1.61, ventMaterial());
   for (let i = 0; i < 59; i++)
     box(-1.71 + i * 0.051, 2.143, 0, 0.016, 0.01, 1.6, gray);
   for (let i = 0; i < 3; i++)
@@ -132,17 +134,7 @@ export function computer(stage, choose) {
     disc(0, 0, 0.085, R * 0.96, 0.04, gray);
     for (let i = 0; i < 9; i++) {
       const a = (i * 2 * Math.PI) / 9;
-      const blade = mesh(
-        new T.SphereGeometry(1, 16, 10),
-        0x68665f,
-        Math.cos(a) * R * 0.51,
-        Math.sin(a) * R * 0.51,
-        0.127,
-        0,
-        0,
-        a + 0.5,
-      );
-      blade.scale.set(0.42 * R, 0.164 * R, 0.048);
+      mesh(blade(R, a), 0x595b5f, 0, 0, 0.13);
     }
     ring(0, 0, 0.153, 0.89 * R, 0.036, 0x943d22);
     ring(0, 0, 0.18, 0.89 * R, 0.019, mint);
@@ -178,7 +170,7 @@ export function computer(stage, choose) {
     for (let j of [-1, 1])
       disc(-0.94 + i * 0.87, -1.56 + j * 0.336, 1, 0.024, 0.02, silver);
   part = 1;
-  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, 0x30322a);
+  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, pcbMaterial());
   for (let i = 0; i < 26; i++) {
     let x = -1.73 + i * 0.097;
     box(x, 0.38, -0.628, 0.009, 2.62, 0.01, gray);
@@ -224,6 +216,31 @@ export function computer(stage, choose) {
       ],
       0.019,
       i % 2 ? dark : gray,
+    );
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 12; i++)
+      box(
+        0.76 + sign * 0.035,
+        0.68 + i * 0.062,
+        -0.542,
+        0.043,
+        0.045,
+        0.13,
+        dark,
+      );
+  }
+  disc(0.06, -0.6, -0.6, 0.165, 0.06, dark);
+  disc(0.06, -0.6, -0.556, 0.14, 0.04, silver);
+  ring(0.06, -0.6, -0.53, 0.126, 0.009, light);
+  for (let i = 0; i < 8; i++)
+    box(
+      -1.73 + i * 0.103,
+      -0.924,
+      -0.54,
+      0.072,
+      0.062,
+      0.075,
+      i % 2 ? silver : black,
     );
   part = 0;
   box(-0.73, 0.913, -0.526, 0.996, 0.959, 0.146, dark);

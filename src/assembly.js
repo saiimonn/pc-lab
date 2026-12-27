@@ -206,9 +206,11 @@ export function assembly(ids, modal, goBuilder) {
             ? "Drag the screwdriver to the marked screw."
             : s.mode === "paste"
               ? "Drag the syringe to the marked spot."
-              : s.mode === "slide" && !(s.id === "mains" && !hits.length)
-                ? "Slide the highlighted piece to the ring."
-                : `Drag the ${s.tool.toLowerCase()} to the ring.`;
+              : s.mode === "plug"
+                ? "Drag the connector to the marked port."
+                : s.mode === "slide" && !(s.id === "mains" && !hits.length)
+                  ? "Slide the highlighted piece to the ring."
+                  : `Drag the ${s.tool.toLowerCase()} to the ring.`;
         host.innerHTML = `<section class="workCopy">${heading}<div class="workText">
  <div class="kicker"><b></b>${phases[s.phase]} / Step ${pad(state.pos + 1)}</div>
  <h1>${s.title}</h1>${item ? `<strong class="benchItem">${item}</strong>` : ""}

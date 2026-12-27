@@ -182,8 +182,7 @@ dialog button:disabled {
   outline: 3px solid #009be6;
   outline-offset: 3px;
 }
-.grab:after,
-.dropZone[data-label]:after {
+.grab:after {
   content: attr(data-label);
   position: absolute;
   left: 50%;
@@ -207,12 +206,6 @@ dialog button:disabled {
     inset 0 0 0 1px white;
   background: #ff60231c;
   animation: mark 1.8s infinite ease-in-out;
-}
-.dropZone[data-label]:after {
-  top: auto;
-  bottom: calc(100% + 10px);
-  background: var(--accent);
-  color: var(--ink);
 }
 .dropZone.fit {
   border-color: #59edab;

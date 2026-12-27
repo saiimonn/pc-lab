@@ -178,10 +178,7 @@ function menu() {
       .map((name, i) =>
         button(
           "lesson" + i,
-          no(i) +
-            " / " +
-            name +
-            icon("ArrowUpRight"),
+          no(i) + " / " + name + icon("ArrowUpRight"),
           "item",
         ),
       )
@@ -200,8 +197,8 @@ function lesson() {
   aside.innerHTML = `<article><div class="kicker"><b></b> Lesson ${no(current)} / 08</div>
  <h1 class="n${current}">${names[current]}</h1><div class="sub">${subtitles[current]}</div><p class="lead">${desc}</p>
  <div class="gloss">${topics.map(([head, body]) => `<div><strong>${head}</strong><span>${body}</span></div>`).join("")}</div>
- <div class="actions">${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"), "primary")}${button("practicePart","Assembly "+icon("ArrowUpRight"))}</div></article>`;
-  bind("practicePart",()=>navigate("assembly"));
+ <div class="actions">${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"), "primary")}${button("practicePart", "Assembly " + icon("ArrowUpRight"))}</div></article>`;
+  bind("practicePart", () => navigate("assembly"));
   bind("next", () => {
     if (current === 7) {
       navigate("build");
@@ -498,7 +495,8 @@ function builder() {
 }
 let releaseBench;
 function render() {
-  releaseBench?.(); releaseBench=null;
+  releaseBench?.();
+  releaseBench = null;
   const assembling = location.hash === "#assembly";
   document.body.classList.toggle("assembling", assembling);
   $("#workshop").hidden = !assembling;
@@ -507,7 +505,7 @@ function render() {
     $("#learn").classList.remove("on");
     $("#build").classList.remove("on");
     $("#progress").textContent = "Assembly";
-    releaseBench=assembly(parts, modal, () => navigate("build"));
+    releaseBench = assembly(parts, modal, () => navigate("build"));
     return;
   }
   $("#workshop").replaceChildren();
