@@ -196,7 +196,8 @@ dialog button:disabled {
   text-transform: uppercase;
   white-space: nowrap;
 }
-.holding .grab {
+.holding .grab,
+.seating .grab {
   opacity: 0;
 }
 .dropZone {
@@ -207,10 +208,32 @@ dialog button:disabled {
   background: #ff60231c;
   animation: mark 1.8s infinite ease-in-out;
 }
+.seating .dropZone.fit {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.45);
+  transition:
+    opacity 110ms ease,
+    transform 160ms ease;
+}
 .dropZone.fit {
   border-color: #59edab;
   animation: none;
   background: #09765055;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grab,
+  .dropZone {
+    transition: opacity 100ms;
+  }
+  .workCopy.reveal .workText {
+    animation: reveal-step 0.28s ease-out both;
+  }
+  @keyframes reveal-step {
+    from {
+      opacity: 0.4;
+      transform: translateY(7px);
+    }
+  }
 }
 .timeline {
   grid-column: 1/-1;

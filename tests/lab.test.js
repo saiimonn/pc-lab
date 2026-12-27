@@ -415,3 +415,45 @@ test("previous practice resumes at the equivalent model after prompts were remov
   assert.match(get("workshop").textContent, /Seat the CPU/);
   w.close();
 });
+
+test("animation completes once and navigation cancels an in-flight placement", () => {
+  const { w, get, click } = open();
+  const pending = new Map();
+  let frame = 0;
+  w.requestAnimationFrame = (fn) => {
+    pending.set(++frame, fn);
+    return frame;
+  };
+  w.cancelAnimationFrame = (n) => pending.delete(n);
+  function tick(ms) {
+    const tasks = [...pending.values()];
+    pending.clear();
+    for (const fn of tasks) fn(w.performance.now() + ms);
+  }
+  click("assembly");
+  const before = get("drawing");
+  drag(w);
+  assert.ok(before.classList.contains("seating"));
+  tick(450);
+  assert.equal(get("drawing"), before);
+  tick(1800);
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
+  drag(w);
+  tick(400);
+  click("learn");
+  tick(1700);
+  click("assembly");
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
+  w.close();
+});
+test("reduced motion bypasses animated alignment and withdrawal", () => {
+  const { w, get, click } = open();
+  w.requestAnimationFrame = () => {
+    throw Error("unexpected motion");
+  };
+  w.matchMedia = () => ({ matches: true });
+  click("assembly");
+  drag(w);
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
+  w.close();
+});

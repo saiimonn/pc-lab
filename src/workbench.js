@@ -1,3 +1,5 @@
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { placement } from "./motion.js";
 import {
   socketMaterial,
   finish,
@@ -50,11 +52,11 @@ function tools(parent) {
     mesh(new T.CylinderGeometry(r, r, h, n).rotateX(Math.PI / 2), x, y, z, c);
   const torus = (x, y, z, r, t, c) =>
     mesh(new T.TorusGeometry(r, t, 6, 36), x, y, z, c);
-  const tube = (points, r, c) =>
+  const tube = (points, r, c, segments = 18) =>
     mesh(
       new T.TubeGeometry(
         new T.CatmullRomCurve3(points.map((a) => vec(...a))),
-        18,
+        segments,
         r,
         7,
       ),
@@ -73,9 +75,13 @@ function tools(parent) {
   function fan(x, y, z, r) {
     box(x, y, z, 2 * r, 2 * r, r * 0.32, ink, r * 0.08);
     disc(x, y, z + r * 0.16, r * 0.92, 3, dark);
+    const rotor = new T.Group();
+    rotor.name = "rotor";
+    rotor.position.set(x, y, z + r * 0.255);
+    parent.add(rotor);
     for (let j = 0; j < 9; j++) {
       const a = (j * 2 * Math.PI) / 9;
-      mesh(blade(r, a), x, y, z + r * 0.255, grey);
+      rotor.add(mesh(blade(r, a), 0, 0, 0, grey));
     }
     for (const j of [-1, 1])
       for (const k of [-1, 1]) {
@@ -98,7 +104,8 @@ function tools(parent) {
       }
     torus(x, y, z + r * 0.28, r * 0.23, r * 0.014, silver);
     disc(x, y, z + r * 0.27, r * 0.245, r * 0.14, ink);
-    torus(x, y, z + r * 0.26, r * 0.91, r * 0.025, orange);
+    const rim = torus(x, y, z + r * 0.26, r * 0.91, r * 0.025, orange);
+    rim.name = "rim";
   }
   function part(i, p, x, y, z, w, h, d) {
     const item = replica(i, p);
@@ -152,6 +159,37 @@ function edgePort(g, name, x, y, plug) {
   if (sata) box(x - width / 2 + 12, y + 5, z + 39, 6, 17, 5, grey);
   return true;
 }
+function threadedScrew(rig, socket, opening) {
+  const fastener = new T.Group();
+  const { screw, disc, tube } = tools(fastener);
+  screw(0, 0, 0, 10);
+  disc(0, 0, -16, 4, 29, grey);
+  const thread = Array.from({ length: 65 }, (_, i) => [
+    4.45 * Math.cos(i * 0.62),
+    4.45 * Math.sin(i * 0.62),
+    -30 + i * 0.42,
+  ]);
+  tube(thread, 1.25, silver, 96);
+  fastener.position.copy(socket);
+  fastener.position.z += 4;
+  fastener.visible = opening;
+  rig.add(fastener);
+  return fastener;
+}
+function pasteDrop(rig, p) {
+  const r = p.x === 0 ? 24 : 12;
+  const bead = new T.Mesh(
+    new T.SphereGeometry(1, 28, 16).scale(r, r, r * 0.44),
+    new T.MeshStandardMaterial({
+      color: 0xb6b4bc,
+      roughness: 0.36,
+      metalness: 0.29,
+    }),
+  );
+  bead.position.copy(p);
+  rig.add(bead);
+  return bead;
+}
 function populate(rig, s, parts, has, hits) {
   const { box, disc, screw, fan, tube, part, torus } = tools(rig);
   const id = s.id,
@@ -201,16 +239,18 @@ function populate(rig, s, parts, has, hits) {
       const x = 1 + i * 19;
       box(x, 85, 17, 13, 126, 15, dark);
       box(x, 85, 25, 3, 115, 2, grey);
-      box(
+      const slot = i === 1 ? "ramA2" : i === 3 ? "ramB2" : "";
+      const latch = box(
         x,
-        147 + (has("clips") && (i === 1 || i === 3) ? 7 : 0),
+        147 + (has("clips") && slot && !has(slot) ? 7 : 0),
         24,
         11,
         8,
         12,
         silver,
       );
-      if ((i === 1 && has("ramA2")) || (i === 3 && has("ramB2"))) {
+      latch.name = slot;
+      if (slot && has(slot)) {
         box(x, 85, 38, 9, 115, 34, grey, 2);
         box(x, 85, 56, 6, 112, 4, orange, 1);
       }
@@ -227,7 +267,8 @@ function populate(rig, s, parts, has, hits) {
     ]) {
       box(-64, y, 13, 149, 21, 6, ink);
       box(1, y, 20, 9, 24, 10, brass);
-      if (has("ssd" + j)) part(j, parts[j], -64, y, 22, 141, 24, 8);
+      if (has("ssd" + j))
+        part(j, parts[j], -64, y, 22, 141, 24, 8).rotation.z = Math.PI;
       if (has("retain" + j)) screw(-134, y, 27, 4);
     }
     box(-58, -16, 18, 222, 13, 14, silver);
@@ -391,7 +432,7 @@ function populate(rig, s, parts, has, hits) {
       rig.add(g);
     }
     for (const [i, y] of [196, -209].entries())
-      if (has("close") || (!has("open") && !hits.includes(i)))
+      if (has("close") || (!has("open") && i > hits.length))
         screw(-227, y, 109);
     if (["open", "close", "panel", "refit"].includes(id)) depth = 110;
     else if (id === "posts") depth = 0;
@@ -516,7 +557,7 @@ function populate(rig, s, parts, has, hits) {
     }
   for (const i of hits) {
     const { x, y, z } = targets[i];
-    if (s.mode === "paste") disc(x, y, z, x === 0 ? 24 : 12, 8, 0x9999a2);
+    if (s.mode === "paste") pasteDrop(rig, targets[i]);
     else if (id === "posts") disc(x, y, z, 10, 16, brass, 6);
     else if (id === "open") disc(x, y, z + 5, 8, 3, dark);
     else if (s.mode === "driver") screw(x, y, z + 4, 10);
@@ -569,7 +610,9 @@ function moving(s, parts, has, hits) {
   if (s.mode === "driver" || s.mode === "paste") {
     const paste = s.mode === "paste";
     const rod = (x, len, r, color) => {
-      disc(x, 0, 0, r, len, color).rotation.y = Math.PI / 2;
+      const piece = disc(x, 0, 0, r, len, color);
+      piece.rotation.y = Math.PI / 2;
+      return piece;
     };
     rod(-78, 54, paste ? 5 : 6, silver);
     rod(-110, 11, 3, ink);
@@ -582,9 +625,24 @@ function moving(s, parts, has, hits) {
     rod(30, 108, paste ? 21 : 24, paste ? silver : orange);
     rod(30, 75, paste ? 21.5 : 25, paste ? orange : ink);
     if (paste) {
-      rod(97, 36, 9, grey);
-      rod(119, 8, 24, silver);
+      const plunger = new T.Group();
+      plunger.name = "plunger";
+      plunger.add(rod(97, 36, 9, grey), rod(119, 8, 24, silver));
+      item.add(plunger);
     } else {
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        box(
+          28,
+          24 * Math.cos(a),
+          24 * Math.sin(a),
+          60,
+          5,
+          5,
+          i === 0 ? orange : grey,
+          2,
+        ).rotation.x = a;
+      }
       rod(90, 18, 21, ink);
       for (let j = 0; j < 5; j++) rod(61 + j * 4, 2, 26, grey);
     }
@@ -714,8 +772,8 @@ function moving(s, parts, has, hits) {
         box(x, y, 31, pitch - 3, 26, 5, grey);
         box(x, y, 34, pitch * 0.49, 15, 2, dark);
       }
-  } else if (parts[s.index])
-    part(
+  } else if (parts[s.index]) {
+    const selected = part(
       s.index,
       parts[s.index],
       0,
@@ -725,7 +783,39 @@ function moving(s, parts, has, hits) {
       id.startsWith("ssd") ? 48 : 115,
       45,
     );
+    if (id.startsWith("ssd")) selected.rotation.z = Math.PI;
+  }
   return item;
+}
+
+// Draw repeated pins, fins and traces in batches. Keep moving or named
+// pieces in their original local frame so that pivots remain independent.
+function batch(group) {
+  const byMaterial = new Map();
+  for (const child of group.children) {
+    if (child.isGroup) batch(child);
+    if (!child.isMesh || child.name || child.material.transparent) continue;
+    if (!byMaterial.has(child.material)) byMaterial.set(child.material, []);
+    byMaterial.get(child.material).push(child);
+  }
+  for (const [material, list] of byMaterial) {
+    if (list.length < 5) continue;
+    const geometries = list.map((mesh) => {
+      mesh.updateMatrix();
+      const g = mesh.geometry.index
+        ? mesh.geometry.toNonIndexed()
+        : mesh.geometry.clone();
+      return g.applyMatrix4(mesh.matrix);
+    });
+    const joined = mergeGeometries(geometries);
+    geometries.forEach((g) => g.dispose());
+    if (!joined) continue;
+    for (const mesh of list) {
+      group.remove(mesh);
+      mesh.geometry.dispose();
+    }
+    group.add(new T.Mesh(joined, material));
+  }
 }
 
 let renderer;
@@ -778,7 +868,29 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
   const idx = hits.length;
   const socket = populate(rig, s, parts, has, hits)[idx];
   const item = step ? moving(s, parts, has, hits) : null;
+  if (surfaceRenderer?.isWebGLRenderer) {
+    batch(rig);
+    if (item) batch(item);
+  }
+  const fastener =
+    s.mode === "driver" ? threadedScrew(rig, socket, s.id === "open") : null;
+  const paste = s.mode === "paste" ? pasteDrop(rig, socket) : null;
+  if (paste) paste.visible = false;
+  const rotors = [];
+  const power = ["start", "desktop", "complete"].includes(s.id);
+  let light;
+  if (power) {
+    light = new T.PointLight(0xff8844, step ? 0 : 19000, 330);
+    light.position.set(150, 20, 98);
+    rig.add(light);
+  }
   rig.traverse((o) => {
+    if (power && o.name === "rotor") rotors.push(o);
+    if (power && o.name === "rim") {
+      o.material = o.material.clone();
+      o.material.emissive.setHex(orange);
+      o.material.emissiveIntensity = step ? 0 : 1.4;
+    }
     if (o.isMesh && !o.material.transparent)
       o.receiveShadow = o.castShadow = true;
   });
@@ -819,6 +931,14 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     if (!item) return;
     rig.updateMatrixWorld();
     const point = socket.clone().applyMatrix4(rig.matrixWorld);
+    if (s.id === "lock" && slide)
+      point.copy(
+        rig.localToWorld(
+          socket
+            .clone()
+            .add(vec(0, 59 * (1 - Math.cos(1.3)), 59 * Math.sin(1.3))),
+        ),
+      );
     point.z = dock.z;
     source.copy(slide ? point : dock);
     goal.copy(slide ? dock : point);
@@ -846,8 +966,7 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     item.rotation.y = -0.26;
 
     if (s.id === "film") item.scale.setScalar(1.2);
-    if (s.id === "lever" || (s.id === "lock" && slide))
-      item.rotation.z = Math.PI / 2;
+
     if (s.id === "clips" || (s.id === "slots" && idx))
       item.scale.setScalar(0.45);
   }
@@ -855,12 +974,22 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     keyboard = false,
     locked = false,
     frame;
+  const rest = item?.rotation.clone();
+  const idleSize = item?.scale.clone();
+  const preference = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+  const reduced = () => !window.requestAnimationFrame || preference?.matches;
+  const bank = new T.Vector2();
   const tolerance = () => clamp((22 * 720) / (host.clientWidth || 720), 39, 54);
   const near = () =>
     pos.distanceTo(goal) <= tolerance() && pos.distanceTo(source) > 20;
-  function draw(turn = 0) {
+  function render() {
+    surfaceRenderer?.render(scene, camera);
+  }
+  function draw() {
     if (item) {
       const active = keyboard || !!gesture?.carry;
+      item.rotation.copy(rest);
+      item.scale.copy(idleSize);
       item.position.copy(pos);
       const lift = active ? Math.min(1, pos.distanceTo(source) / 110) : 0;
       const align = active ? clamp(1 - pos.distanceTo(goal) / 185, 0, 1) : 0;
@@ -886,53 +1015,130 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
         item.rotation.z = rig.rotation.z * align;
       }
       if (tool) {
-        item.rotation.x = 0.23 + turn;
+        item.rotation.x = 0.23;
         item.rotation.z = -0.36 - lift * Math.max(0, pos.x / 220) * 0.74;
         if (active)
           item.position.sub(vec(-114 * lift, 0, 0).applyEuler(item.rotation));
       }
       if (s.id.startsWith("ram")) item.rotation.z = (lift * Math.PI) / 2;
+      if (s.mode === "plug" && !reduced()) item.rotateY(-align * 1.25);
+      if (s.id.startsWith("ssd") && !reduced()) item.rotateY(align * 0.48);
+      if (slide && !remove) {
+        const travel = clamp((pos.y - source.y) / (goal.y - source.y), 0, 1);
+        const point = rig.localToWorld(socket.clone());
+        item.position.copy(point);
+        item.rotation.copy(rig.rotation);
+        if (s.id === "lever" || s.id === "lock") {
+          const a = (s.id === "lever" ? travel : 1 - travel) * 1.3;
+          item.rotateZ(Math.PI / 2).rotateY(a);
+          item.position.copy(
+            rig.localToWorld(
+              socket
+                .clone()
+                .add(vec(0, 59 * (1 - Math.cos(a)), 59 * Math.sin(a))),
+            ),
+          );
+        } else if (power) {
+          item.scale.setScalar(0.52);
+          item.position.y -= travel * 10;
+        } else {
+          item.rotateX((travel - 0.5) * 1.1);
+          item.position.y += (goal.y - source.y) * travel * 0.28;
+        }
+      } else if (!tool) {
+        item.rotateZ(bank.x);
+        item.rotateX(bank.y);
+      }
       locate(grab, pos);
       host.classList.toggle("holding", !!active);
       zone.classList.toggle("fit", active && near());
     }
-    surfaceRenderer?.render(scene, camera);
+    render();
   }
   project();
   draw();
+  // Spin up on the powered build only. Stop drawing when the page is hidden.
+  if (!step && !reduced() && surfaceRenderer?.isWebGLRenderer) {
+    let last = 0;
+    function spin(now) {
+      frame = requestAnimationFrame(spin);
+      if (now - last < 32 || document.hidden || reduced()) return;
+      last = now;
+      rotors.forEach(
+        (rotor, i) => (rotor.rotation.z = (i % 2 ? 1 : -1) * now * 0.005),
+      );
+      render();
+    }
+    frame = requestAnimationFrame(spin);
+  }
   function reset(msg) {
     keyboard = false;
     gesture = null;
+    bank.set(0, 0);
     pos.copy(source);
     draw();
     if (msg) feedback(msg);
   }
+  function animate(duration, tick, done) {
+    const start = performance.now();
+    function stepFrame(now) {
+      const t = reduced() ? 1 : clamp((now - start) / duration, 0, 1);
+      tick(t);
+      if (t < 1) frame = requestAnimationFrame(stepFrame);
+      else {
+        frame = null;
+        done();
+      }
+    }
+    frame = requestAnimationFrame(stepFrame);
+  }
   function release() {
     if (!near()) {
-      reset("Drag the model to the orange ring and release there.");
+      const message = "Drag the model to the orange ring and release there.";
+      if (reduced()) return reset(message);
+      locked = true;
+      const from = pos.clone();
+      animate(
+        290,
+        (t) => {
+          pos.lerpVectors(from, source, 1 - (1 - t) ** 3);
+          pos.y += 24 * Math.sin(Math.PI * t);
+          bank.multiplyScalar(0.7);
+          draw();
+        },
+        () => {
+          locked = false;
+          reset(message);
+        },
+      );
       return;
     }
     locked = true;
-    pos.copy(goal);
-    draw();
     const advance = () => drop(idx, keyboard);
-    if (
-      !surfaceRenderer ||
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    )
-      return advance();
-    const start = performance.now();
-    function settle(now) {
-      const t = clamp((now - start) / (s.mode === "driver" ? 315 : 205), 0, 1);
-      if (s.mode === "driver") draw(t * Math.PI * (s.id === "open" ? -2 : 2));
-      else {
-        pos.z = 430 - t * 240;
-        draw();
-      }
-      if (t < 1) frame = requestAnimationFrame(settle);
-      else advance();
-    }
-    frame = requestAnimationFrame(settle);
+    if (reduced()) return advance();
+    host.classList.add("seating");
+    const motion = placement({
+      step: s,
+      idx,
+      rig,
+      socket,
+      item,
+      camera,
+      fastener,
+      paste,
+      rotors,
+      light,
+      goal,
+    });
+    animate(
+      motion.duration,
+      (t) => {
+        motion.frame(t);
+        key.shadow.needsUpdate = t < 0.32 || t > 0.72;
+        render();
+      },
+      advance,
+    );
   }
   const pointer = (e) => {
     const b = host.getBoundingClientRect();
@@ -956,12 +1162,18 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     const from = pointer(e);
     gesture = { from, carry: onModel(from), id: e.pointerId, ...view };
     host.setPointerCapture?.(e.pointerId);
+    if (gesture.carry) draw();
   };
   host.onpointermove = (e) => {
     if (locked || !gesture || gesture.id !== e.pointerId) return;
     const p = pointer(e);
     const diff = p.clone().sub(gesture.from);
     if (gesture.carry) {
+      if (!reduced() && !slide && !tool) {
+        bank.x = clamp((pos.x - p.x) * 0.003, -0.14, 0.14);
+        bank.y = clamp((pos.y - p.y) * 0.003, -0.12, 0.12);
+        bank.multiplyScalar(Math.min(1, p.distanceTo(goal) / 120));
+      }
       pos
         .copy(source)
         .add(diff)
@@ -981,6 +1193,7 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
       pos.distanceTo(source) > 12
     ) {
       pos.copy(pointer(e));
+      draw();
       release();
     } else reset();
   };

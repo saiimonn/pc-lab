@@ -248,6 +248,7 @@ export function assembly(ids, modal, goBuilder) {
             state.hits = [];
           }
           draw(keyboard);
+          if (!state.hits.length) $(".workCopy").classList.add("reveal");
         },
         (text) => {
           $("#message").textContent = text;
