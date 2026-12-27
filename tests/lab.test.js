@@ -231,3 +231,117 @@ test("search, inspect and install an Arc card and export a peso quote", async ()
   assert.doesNotMatch(data, /undefined|NaN/);
   w.close();
 });
+import { procedure } from "../src/procedure.js";
+import { resolve } from "../src/catalog.js";
+function walkBench(ids, factory = false) {
+  const { click, get, w } = open(JSON.stringify({ done: [], parts: ids }));
+  const list = procedure(resolve(ids), factory);
+  const doc = w.document;
+  click("assembly");
+  assert.equal(w.location.hash, "#assembly");
+  for (const s of list) {
+    assert.equal(doc.querySelector("#workshop h1").textContent, s.title, s.id);
+    assert.ok(get("advance").disabled);
+    assert.equal(
+      doc.querySelectorAll("#drawing .target").length,
+      s.targets.length,
+    );
+    assert.doesNotMatch(get("drawing").innerHTML, /undefined|NaN/);
+    const act = (i) => doc.querySelectorAll(".target")[i].click();
+    if (s.correct != null) {
+      act((s.correct + 1) % 3);
+      assert.ok(get("advance").disabled);
+      assert.equal(get("message").textContent, s.tip);
+      click("hint");
+      act(s.correct);
+    } else {
+      if (s.id === "safe") {
+        act(1);
+        assert.ok(get("advance").disabled);
+        assert.equal(doc.querySelectorAll(".target.hit").length, 0);
+      }
+      for (let i = 0; i < s.targets.length; i++) {
+        act(i);
+        if (s.id === "posts" && i === 1) {
+          click("undoAction");
+          assert.equal(doc.querySelectorAll(".target.hit").length, 1);
+          act(i);
+          click("learn");
+          click("assembly");
+          assert.equal(doc.querySelectorAll(".target.hit").length, 2);
+        }
+      }
+    }
+    if (s.id === "film" && factory) click("coated");
+    assert.equal(get("advance").disabled, false, s.id);
+    click("advance");
+  }
+  assert.equal(doc.querySelector("#workshop h1").textContent, "Ready to run");
+  click("build");
+  click("assembly");
+  assert.ok(get("again"));
+  click("again");
+  click("confirmRestart");
+  assert.equal(doc.querySelector("#workshop h1").textContent, "Cut the power");
+  assert.deepEqual(JSON.parse(w.localStorage.pcLab).parts, ids);
+  w.close();
+}
+test("Assemble the starter PC from scratch, reject wrong ports and resume mid-step", () =>
+  walkBench(starter));
+test("Assembly adapts to liquid cooling, extra drives, a hub, lights and integrated graphics", () => {
+  const ids = starter.slice();
+  ids[3] = 13;
+  ids[7] = 4;
+  ids[8] = 1;
+  ids[9] = 0;
+  ids[10] = 2;
+  ids[11] = 2;
+  ids[12] = 1;
+  ids[13] = 1;
+  ids[16] = 0;
+  const list = procedure(resolve(ids), true);
+  assert.ok(!list.some((s) => s.id === "gpu" || s.id === "paste"));
+  assert.ok(list.some((s) => s.id === "pumpUsb"));
+  walkBench(ids, true);
+});
+test("Assembly can use starter hardware without overwriting an incomplete build", () => {
+  const parts = starter.map(() => null);
+  const { click, get, w } = open(JSON.stringify({ parts, done: [] }));
+  click("build");
+  click("startAssembly");
+  assert.ok(get("practice"));
+  click("practice");
+  assert.ok(get("advance"));
+  click("build");
+  assert.deepEqual(JSON.parse(w.localStorage.pcLab).parts, parts);
+  w.close();
+});
+test("Intel contact frame, dual GPU power, optional devices and PC assembly", () => {
+  const ids = starter.slice();
+  ids[0] = 1;
+  ids[1] = 1;
+  ids[2] = 1;
+  ids[3] = 6;
+  ids[5] = 1;
+  ids[7] = 3;
+  for (let i = 11; i < ids.length; i++) ids[i] = 0;
+  const steps = procedure(resolve(ids));
+  assert.ok(steps.some((s) => s.id === "frame"));
+  assert.ok(steps.some((s) => s.id === "gpuWire1"));
+  assert.ok(steps.some((s) => s.id === "desk30"));
+  assert.ok(assess(ids).errors.every((e) => e.advisory));
+  walkBench(ids);
+});
+test("AM4 air cooling and all motherboard mounting layouts", () => {
+  const ids = starter.slice();
+  ids[0] = 9;
+  ids[1] = 5;
+  ids[2] = 1;
+  ids[7] = 5;
+  assert.equal(assess(ids).errors.length, 0);
+  const plan = procedure(resolve(ids));
+  assert.match(plan.find((s) => s.id === "lever").text, /underside pins/);
+  assert.equal(plan.find((s) => s.id === "screws").targets.length, 9);
+  assert.ok(plan.every((s) => s.id !== "frame"));
+  walkBench(ids);
+});

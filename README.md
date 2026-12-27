@@ -17,12 +17,21 @@ Download the repository, extract it, and open `outputs/index.html` in a browser.
 
 Progress, the selected currency, quotes and builds use local browser storage. No account or server required.
 
+## Assembly practice
+
+Choose **Assembly** or open `outputs/index.html#assembly`. The starter PC has 52 guided steps. There are seven phases from preparing the case to a simulated first boot. Use the builder to try a different configuration. Missing or incompatible core components offer a starter exercise that leaves the selected parts unchanged.
+
+Drag a part, screwdriver or cable onto a marked point, or activate targets with a tap or the keyboard. The Steps menu supports replay, and Undo reverses an action. Progress saves locally for each parts list. Restart clears only that practice session. Cooling practice includes a clean-surface paste exercise and a separate factory-coating path.
+
+The illustrated diagrams teach the sequence and connector types. Hole counts, cable placement, headers, port shapes and firmware readings are representative. Use the linked manufacturer instructions in **Manual** and your specific hardware documents when working on a real PC. The simulation does not verify real-world boot success or install software.
+
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci`, `npm run build`, then `npm test`. Serve the static `outputs/` folder with any web server, or open the HTML file directly.
 
 - `src/data.js` contains eight lessons. `src/catalog.js` and `src/extras.js` provide 152 selectable entries in 33 categories. Both NVMe slots share the same nine models.
 - `src/model.js` builds the interactive Three.js scene. `src/replica.js` generates the product views.
+- `src/procedure.js` defines the assembly sequence. `src/assembly.js` handles progression and interactions, and `src/bench-art.js` draws the workbench.
 - `src/main.js` manages navigation, quizzes, the builder and local persistence.
 - Edit the HTML and CSS directly in `outputs/`. Rebuild the JavaScript after source changes.
 - `tests/lab.test.js` checks the original 388,800 combinations for constraint consistency and exercises the UI with jsdom.
