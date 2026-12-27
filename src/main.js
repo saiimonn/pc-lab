@@ -1,3 +1,6 @@
+import { extraNames, groups, category } from "./extras";
+import { rates, currencyFor } from "./currency";
+import { preview } from "./replica";
 import { computer } from "./model";
 import { lessons } from "./data";
 import { models, spec, starter, assess, resolve } from "./catalog";
@@ -58,6 +61,7 @@ const names = [
   "Case",
   "CPU cooler",
 ];
+names.push(...extraNames);
 const subtitles = [
   "Central processing unit",
   "Main circuit board",
@@ -71,6 +75,10 @@ const subtitles = [
 const aside = $("aside"),
   dialog = $("dialog"),
   stage = $("#stage");
+let currency = "PHP",
+  section = 0;
+const normalize = (ids) =>
+  starter.map((_, i) => (i === 7 && ids.length === 7 ? 0 : (ids[i] ?? null)));
 let current = 0,
   building = false,
   done = [],
@@ -83,23 +91,28 @@ try {
   const data = JSON.parse(localStorage.pcLab);
   if (data) {
     done = data.done;
-    parts = data.parts.length === 7 ? [...data.parts, 0] : data.parts;
+    parts = normalize(data.parts);
+    if (Object.hasOwn(rates, data.currency)) currency = data.currency;
     prices = data.prices || {};
     budget = data.budget ?? 1200;
     saved = data.saved || null;
+    if (saved) saved.parts = normalize(saved.parts);
   }
 } catch {}
-const money = (n) =>
-  n.toLocaleString("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0,
-  });
+let fx = currencyFor(currency);
+const money = (n) => fx.money(n);
+const currencyNames = new Intl.DisplayNames(["en"], { type: "currency" });
 const price = (p) => prices[p.name] ?? p.price;
 const save = () => {
   try {
-    localStorage.pcLab = JSON.stringify({ done, parts, prices, budget, saved });
+    localStorage.pcLab = JSON.stringify({
+      done,
+      parts,
+      prices,
+      budget,
+      saved,
+      currency,
+    });
   } catch {}
 };
 $("#tags").innerHTML = lessons
@@ -120,7 +133,14 @@ try {
     "<p>WebGL is unavailable. Use the parts index below.</p>",
   );
 }
+let release;
+function cleanup() {
+  release?.();
+  release = null;
+}
+dialog.addEventListener("close", cleanup);
 function modal(title, body) {
+  cleanup();
   dialog.innerHTML = `<div class="row"><h2 id="modalTitle">${title}</h2>${button("close", icon("X"))}</div>${body}`;
   bind("close", () => dialog.close());
   $("#close").ariaLabel = "Close";
@@ -158,6 +178,7 @@ function menu() {
   modal(
     "Field guide",
     names
+      .slice(0, 8)
       .map((name, i) =>
         button(
           "lesson" + i,
@@ -170,7 +191,7 @@ function menu() {
       )
       .join(""),
   );
-  names.forEach((_, i) =>
+  names.slice(0, 8).forEach((_, i) =>
     bind("lesson" + i, () => {
       dialog.close();
       building = false;
@@ -244,9 +265,10 @@ function change(next) {
   render();
 }
 function picker(i) {
+  section = category(i);
   modal(
     names[i],
-    `<div class="row filter"><label><input type="checkbox" id="fits"> Hide new conflicts</label><select aria-label="Sort models" id="sort"><option value="default">Catalog order</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></div><div id="options"></div>${parts[i] != null ? button("remove", "Remove part", "link") : ""}`,
+    `<input type="search" id="search" placeholder="Search models or specs" aria-label="Search models or specs"><div class="row filter"><label><input type="checkbox" id="fits"> Hide new conflicts</label><select aria-label="Sort models" id="sort"><option value="default">Catalog order</option><option value="low">Lowest price</option><option value="high">Highest price</option></select></div><div id="options"></div>${parts[i] != null ? button("remove", "Remove part", "link") : ""}`,
   );
   function choices() {
     const list = models[i]
@@ -257,7 +279,13 @@ function picker(i) {
         const warnings = result.errors.filter((e) => i === e.a || i === e.b);
         return { p, n, result, warnings };
       })
-      .filter((x) => !$("#fits").checked || !x.warnings.length);
+      .filter(
+        (x) =>
+          (!$("#fits").checked || !x.warnings.length) &&
+          (x.p.name + " " + spec[i](x.p))
+            .toLowerCase()
+            .includes($("#search").value.trim().toLowerCase()),
+      );
     const order = $("#sort").value;
     if (order !== "default")
       list.sort(
@@ -267,14 +295,38 @@ function picker(i) {
       list
         .map(({ p, n, result, warnings }) => {
           const delta = result.cost - assess(parts, prices).cost;
-          return button(
-            "model" + n,
-            `<div>${parts[i] === n ? "✓ " : ""}${p.name}<small>${spec[i](p)}</small><small>Build ${money(result.cost)} ${delta ? "(" + (delta > 0 ? "+" : "") + money(delta) + ")" : ""}${result.load ? " · ~" + result.load + " W" : ""}${result.cost > budget ? " · over budget" : ""}</small>${issueList({ errors: warnings })}</div><b>${money(price(p))}</b>`,
-            "item " + (parts[i] === n ? "picked" : ""),
+          return (
+            '<div class="option">' +
+            button(
+              "model" + n,
+              `<div>${parts[i] === n ? "✓ " : ""}${p.name}<small>${spec[i](p)}</small><small>Build ${money(result.cost)} ${delta ? "(" + (delta > 0 ? "+" : "") + money(delta) + ")" : ""}${result.load ? " · ~" + result.load + " W" : ""}${result.cost > budget ? " · over budget" : ""}</small>${issueList({ errors: warnings })}</div><b>${money(price(p))}</b>`,
+              "item " + (parts[i] === n ? "picked" : ""),
+            ) +
+            `<button id="inspect${n}" class="inspect" aria-label="Preview ${p.name} in 3D">3D ↗</button>` +
+            "</div>"
           );
         })
         .join("") ||
-      "<p>No options fit. Clear the filter to see which parts conflict.</p>";
+      "<p>No matching models. Try a different search or clear the filter.</p>";
+    list.forEach(({ n, p, result, warnings }) =>
+      bind("inspect" + n, () => {
+        modal(
+          p.name,
+          `<div id="replica"></div><small>Drag to rotate · illustrative 3D model</small><p>${spec[i](p)}</p><small>Build total ${money(result.cost)}${result.cost > budget ? " · over budget" : ""}</small>${issueList({ errors: warnings })}<div class="actions">${button("install", "Use for " + money(price(p)), "primary")}${button("back", "Back to list")}</div>`,
+        );
+        bind("back", () => picker(i));
+        bind("install", () => {
+          const next = parts.slice();
+          next[i] = n;
+          change(next);
+        });
+        try {
+          release = preview($("#replica"), i, p);
+        } catch {
+          $("#replica").textContent = "3D preview requires WebGL 2.";
+        }
+      }),
+    );
     list.forEach(({ n }) =>
       bind("model" + n, () => {
         const next = parts.slice();
@@ -283,7 +335,7 @@ function picker(i) {
       }),
     );
   }
-  $("#sort").onchange = $("#fits").onchange = choices;
+  $("#search").oninput = $("#sort").onchange = $("#fits").onchange = choices;
   choices();
   if ($("#remove"))
     bind("remove", () => {
@@ -296,13 +348,16 @@ function editPrices() {
   const rows = resolve(parts);
   modal(
     "Budget & prices",
-    `<p>Enter store quotes in USD. Defaults are examples, excluding shipping, tax and software. Edits follow each model.</p><form><label class="item">Budget <input id="budget" type="number" min="0" max="999999" step=".01" required value="${budget}"></label>${rows.map((p, i) => (p ? `<label class="item">${p.name}<input id="cost${i}" type="number" min="0" max="999999" step=".01" required value="${price(p)}"></label>` : "")).join("")}<button class="primary">Apply prices</button></form>`,
+    `<p>Enter store quotes in ${currency}. ECB rates from 24 Dec 2026. Defaults are examples, excluding shipping, tax and software. Edits follow each model.</p><form><label class="item">Budget <input id="budget" type="number" min="0" max="999999999999" step=".01" required value="${fx.local(budget)}"></label>${rows.map((p, i) => (p && rows.findIndex((v) => v?.name === p.name) === i ? `<label class="item">${p.name}<input id="cost${i}" type="number" min="0" max="999999999999" step=".01" required value="${fx.local(price(p))}"></label>` : "")).join("")}<button class="primary">Apply prices</button></form>`,
   );
   $("form").onsubmit = (e) => {
     e.preventDefault();
-    budget = $("#budget").valueAsNumber;
+    if (fx.local(budget) !== $("#budget").valueAsNumber)
+      budget = fx.usd($("#budget").valueAsNumber);
     rows.forEach((p, i) => {
-      if (p) prices[p.name] = $("#cost" + i).valueAsNumber;
+      const input = $("#cost" + i);
+      if (p && input && input.valueAsNumber !== fx.local(price(p)))
+        prices[p.name] = fx.usd(input.valueAsNumber);
     });
     dialog.close();
     render();
@@ -310,14 +365,23 @@ function editPrices() {
 }
 const unit = (v, u) => (v == null ? "—" : v + " " + u);
 function metrics(m) {
-  const [c, b, r, g, s, p, t, f] = m.parts;
+  const [c, , r, g, , p] = m.parts;
   return {
     "Parts total": money(m.cost),
+    "Selected extras": m.parts.slice(8).filter(Boolean).length,
+    "Desk setup": money(
+      m.parts.reduce(
+        (sum, item, i) =>
+          sum +
+          (category(i) === 4 && item ? (m.prices[item.name] ?? item.price) : 0),
+        0,
+      ),
+    ),
     "CPU cores / threads": c ? c.cores + " / " + c.threads : "—",
     "System memory": unit(r?.gb, "GB"),
-    "Video memory": unit(g?.vram, "GB"),
-    Storage: unit(s?.tb, "TB"),
-    "Free M.2 SSD slots": b ? b.slots - Number(!!s) : "—",
+    "Video memory": g?.integrated ? "Shared" : unit(g?.vram, "GB"),
+    "Internal storage": unit(m.storage, "TB"),
+    "Free M.2 SSD slots": m.freeSlots ?? "—",
     "Estimated load": unit(m.load, "W"),
     "PSU capacity": unit(p?.capacity, "W"),
     "Power margin": unit(m.spare, "W"),
@@ -343,9 +407,9 @@ function summary() {
    .map(([k, v]) => row(k, v, prev?.[k]))
    .join(
      "",
-   )}${m.parts.map((p, i) => row(names[i], p?.name || "Missing", old?.parts[i]?.name || "Missing")).join("")}</tbody></table>
- <p class="fine">Load estimate = CPU allowance (${unit(m.parts[0]?.watts, "W")}) + reference graphics power (${unit(m.parts[3]?.watts, "W")}) + 75 W for other components. CPU allowances use AMD package budgets or Intel maximum turbo power. Actual draw depends on settings and workload. GPU maker recommendations are separate.</p>
- <p class="fine">Before buying, verify BIOS support, memory profiles, cooling performance, PSU connectors, mounting hardware and cable space. Clearance assumes standard fans without a front radiator. Model shapes are illustrative.</p>`,
+   )}${m.parts.map((p, i) => (i < 8 || p || old?.parts[i] ? row(names[i], p?.name || (i < 8 ? "Missing" : "—"), old?.parts[i]?.name || "—") : "")).join("")}</tbody></table>
+ <p class="fine">Load estimate = CPU allowance (${unit(m.parts[0]?.watts, "W")}) + reference graphics power (${unit(m.parts[3]?.watts, "W")}) + 75 W base + ${m.optionalWatts} W for add-ons and pumps. CPU allowances use AMD package budgets or Intel maximum turbo power. Actual draw depends on settings and workload. GPU maker recommendations are separate.</p>
+ <p class="fine">Before buying, verify BIOS support, memory profiles, cooling performance, PSU connectors, mounting hardware and cable space. A 240 mm radiator is modeled on top except in the Q300L, where it reduces front clearance. Check available headers, expansion lanes and fan mounts. Model shapes are illustrative.</p>`,
   );
   bind("snapshot", () => {
     saved = { parts: parts.slice(), prices: { ...prices } };
@@ -361,21 +425,28 @@ function summary() {
     });
   bind("download", () => {
     const rows = [
-      ["Part", "Model", "Specification", "USD"],
-      ...m.parts.map((p, i) => [
-        names[i],
-        p?.name || "Missing",
-        p ? spec[i](p) : "",
-        p ? price(p) : "",
-      ]),
+      ["Part", "Model", "Specification", currency],
+      ...m.parts
+        .map((p, i) =>
+          i >= 8 && !p
+            ? null
+            : [
+                names[i],
+                p?.name || "Missing",
+                p ? spec[i](p) : "",
+                p ? fx.local(price(p)) : "",
+              ],
+        )
+        .filter(Boolean),
       [],
       ...Object.entries(stats),
-      ["Budget USD", budget],
+      ["Budget " + currency, fx.local(budget)],
+      ["ECB 2026-12-24", currency + " per USD", fx.rate],
       ["Status", status(m)],
       ...m.errors.map((e) => ["Warning", e.message]),
       [
         "Notes",
-        "Example or custom prices. Estimated load includes 75 W overhead. Verify specifications before purchase.",
+        "Example or custom prices. Estimated load includes 75 W overhead plus applicable add-ons. Verify specifications before purchase.",
       ],
     ];
     const a = document.createElement("a");
@@ -384,7 +455,11 @@ function summary() {
       new Blob(
         [
           rows
-            .map((row) => row.map((v) => '"' + v + '"').join(","))
+            .map((row) =>
+              row
+                .map((v) => '"' + String(v).replaceAll('"', '""') + '"')
+                .join(","),
+            )
             .join("\r\n"),
         ],
         { type: "text/csv" },
@@ -396,11 +471,20 @@ function summary() {
 }
 function builder() {
   const m = assess(parts, prices);
-  aside.innerHTML = `<article><div class="row"><h1>Your build</h1>${button("reset", "Reset", "link")}</div>
+  aside.innerHTML = `<article><div class="row"><h1>Your build</h1><div class="controls"><select id="currency" aria-label="Currency" title="${currencyNames.of(currency)}">${Object.keys(
+    rates,
+  )
+    .map(
+      (code) =>
+        `<option value="${code}" ${code === currency ? "selected" : ""} title="${currencyNames.of(code)}">${code}</option>`,
+    )
+    .join("")}</select>${button("reset", "Reset", "link")}</div></div>
  <div class="row budget">${button("prices", money(m.cost) + " / " + money(budget) + icon("ArrowUpRight"))}<span>${money(Math.abs(budget - m.cost))} ${m.cost > budget ? "over" : "left"}</span></div>
- <small>USD · Example prices. Select the total to edit.</small>
+ <small>${currency} · Example prices · ECB 24 Dec 2026. Select total to edit.</small>
  <div class="row verdict"><strong>${status(m)}</strong>${undo ? button("undo", "Undo", "link") : ""}</div>${issueList(m)}
- ${m.parts.map((p, i) => button("pick" + i, `<span>${lessons[i][0]}</span><b>${p?.name || "Choose model"}</b><span>${p ? money(price(p)) : "+"}</span>${icon("ChevronRight")}`, "part " + (m.errors.some((e) => [e.a, e.b].includes(i)) ? "bad" : ""))).join("")}
+ <div class="groups">${groups.map((g, k) => button("group" + k, g + (k ? " · " + m.parts.filter((v, j) => v && category(j) === k).length : ""), section === k ? "selected" : "")).join("")}</div>
+ <small>${section ? "Optional add-ons" : "Core components"} · Use 3D ↗ in the list to inspect a model.</small>
+ ${m.parts.map((p, i) => button("pick" + i, `<span>${lessons[i]?.[0] ?? names[i]}</span><b>${p?.name || "Choose model"}</b><span>${p ? money(price(p)) : "+"}</span>${icon("ChevronRight")}`, "part " + (section === category(i) ? "" : "off ") + (m.errors.some((e) => [e.a, e.b].includes(i)) ? "bad" : ""))).join("")}
  <div class="actions">${button("summary", (saved ? "Compare builds" : "Build report") + icon("ArrowUpRight"), "primary")}${button("saveBuild", saved ? "Update saved" : "Save build")}</div></article>`;
   $("#metrics").innerHTML = [
     ["Est. load", unit(m.load, "W")],
@@ -410,6 +494,17 @@ function builder() {
   ]
     .map(([k, v]) => `<div>${k}<b>${v}</b></div>`)
     .join("");
+  $("#currency").onchange = (e) => {
+    currency = e.target.value;
+    fx = currencyFor(currency);
+    render();
+  };
+  groups.forEach((_, k) =>
+    bind("group" + k, () => {
+      section = k;
+      builder();
+    }),
+  );
   models.forEach((_, i) => bind("pick" + i, () => picker(i)));
   bind("prices", editPrices);
   bind("summary", summary);
