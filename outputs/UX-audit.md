@@ -8,9 +8,9 @@ This is a Partwise expert walkthrough of the initial interface and interaction c
 
 1. Find the processor among seven overlapping leaders. 2
 2. Connect the label to the chip inside the case. 2
-3. Complete the optional quiz. 1
+3. Continue to the next component. 1
 
-**Change** — The field guide gives one part the lead at a time. The illustrated index keeps the other parts accessible. Isolate shows the selected geometry by itself. Quiz feedback explains the answer.
+**Change** — The field guide gives one part the lead at a time. The illustrated index keeps the other parts accessible. Isolate shows the selected geometry by itself. Next lesson and Assembly are always available.
 
 ## Decide on an upgrade
 
@@ -26,4 +26,4 @@ This is a Partwise expert walkthrough of the initial interface and interaction c
 - [Resn’s VanMoof case study on Awwwards](https://assets.awwwards.com/awards/gallery/2020/10/resn-vanmoof.pdf#page=9) informed the close-up product view, oversized type and single feature annotation.
 - [Newegg’s custom PC builder](https://www.newegg.com/tools/custom-pc-builder) informed the category-based selection workflow.
 
-Automated checks cover quiz recovery, swapping and removing parts, filtering, pricing, saving and restoring. Visual review of the redesigned screens at desktop and phone widths remains outstanding. In a user test, ask a first-time builder to fit a 4080 SUPER into a Meshify C Mini configuration, identify both the length and wattage constraints, and compare a less expensive alternative. Check whether they understand the distinction between a GPU maker’s recommendation and estimated load.
+Automated checks cover model dragging, missed drops, resuming a build, swapping and removing parts, filtering, pricing, saving and restoring. Visual review of the redesigned screens at desktop and phone widths remains outstanding. In a user test, ask a first-time builder to fit a 4080 SUPER into a Meshify C Mini configuration, identify both the length and wattage constraints, and compare a less expensive alternative. Check whether they understand the distinction between a GPU maker’s recommendation and estimated load.
