@@ -1,0 +1,435 @@
+.assembling main,
+.assembling #tags,
+.assembling .tools {
+  display: none;
+}
+.assembling {
+  grid-template-rows: var(--top) minmax(0, 1fr);
+}
+#workshop {
+  display: grid;
+  grid-template-columns: 42% 58%;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+.workCopy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(15px, 3.4vh, 40px) 0 22px var(--edge);
+  overflow: auto;
+}
+.workText {
+  margin: auto 0;
+  padding: 26px 0;
+}
+.benchHead,
+.benchHead div,
+.workActions,
+.toolRow,
+.benchLabel,
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.benchHead,
+.benchLabel,
+.timeline span,
+.bench > small {
+  font:
+    12px Mono,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.benchHead,
+.benchLabel {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.benchHead button {
+  text-transform: inherit;
+  font: inherit;
+  padding-block: 7px;
+}
+.benchHead button:hover {
+  text-decoration: underline;
+}
+.meter {
+  height: 5px;
+  background: var(--line);
+  margin-top: 8px;
+  flex: none;
+}
+.meter b {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.workText h1,
+.blocker h1 {
+  font-size: clamp(40px, min(5vw, 8vh), 92px);
+  margin: 18px 0 12px;
+  text-wrap: balance;
+}
+.workText p,
+.blocker p {
+  font-size: clamp(16px, 1.18vw, 21px);
+  line-height: 1.5;
+  margin: 14px 0 22px;
+  max-width: 45ch;
+}
+.benchItem {
+  font: 14px Mono;
+  color: var(--rust);
+}
+.toolRow {
+  border-block: 1px solid var(--line);
+  min-height: 76px;
+  padding: 10px 0;
+}
+#message {
+  font-size: 15px;
+  line-height: 1.4;
+}
+#message.alert {
+  color: var(--rust);
+}
+.workActions {
+  margin-top: 24px;
+}
+.workActions small {
+  font: 12px Mono;
+  color: #645e54;
+}
+#workshop button:disabled,
+dialog button:disabled {
+  cursor: default;
+  opacity: 0.44;
+}
+#workshop .primary:disabled {
+  background: #655f53;
+  color: white;
+}
+.bench {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 3vw;
+  isolation: isolate;
+}
+.bench:before {
+  content: "";
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(#aca698 0.8px, transparent 1px) center/17px 17px;
+  mask-image: radial-gradient(ellipse, #0009, transparent 74%);
+}
+.benchLabel,
+.bench > small {
+  color: #645e54;
+  max-width: 100%;
+  width: min(100%, 78vh);
+  text-align: center;
+  padding: 6px 0;
+}
+.benchLabel span {
+  color: var(--ink);
+}
+#drawing {
+  position: relative;
+  width: min(100%, 72vh);
+  aspect-ratio: 720/680;
+  flex: none;
+  user-select: none;
+  touch-action: none;
+  container-type: inline-size;
+  cursor: grab;
+}
+#drawing:active {
+  cursor: grabbing;
+}
+#drawing canvas,
+#drawing svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 10px 7px #412e1626);
+  pointer-events: none;
+  background: transparent !important;
+}
+.grab,
+.dropZone {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  width: clamp(28px, 7cqw, 52px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.grab {
+  border: 1px dashed #fff;
+  box-shadow: 0 0 0 1px #28201877;
+  background: #fff1;
+}
+.grab:focus-visible {
+  outline: 3px solid #009be6;
+  outline-offset: 3px;
+}
+.grab:after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  padding: 3px 7px;
+  font: clamp(10px, 2cqw, 14px) Mono;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.holding .grab,
+.seating .grab {
+  opacity: 0;
+}
+.dropZone {
+  border: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 2px white,
+    inset 0 0 0 1px white;
+  background: #ff60231c;
+  animation: mark 1.8s infinite ease-in-out;
+}
+.seating .dropZone.fit {
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.45);
+  transition:
+    opacity 110ms ease,
+    transform 160ms ease;
+}
+.dropZone.fit {
+  border-color: #59edab;
+  animation: none;
+  background: #09765055;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .grab,
+  .dropZone {
+    transition: opacity 100ms;
+  }
+  .workCopy.reveal .workText {
+    animation: reveal-step 0.28s ease-out both;
+  }
+  @keyframes reveal-step {
+    from {
+      opacity: 0.4;
+      transform: translateY(7px);
+    }
+  }
+}
+.timeline {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0;
+  background: #ede7da;
+  padding: 0 var(--edge);
+  border-top: 1px solid var(--ink);
+}
+.timeline button {
+  border-left: 1px solid var(--line);
+  padding: clamp(16px, 3.1vh, 36px) 7px;
+  font-size: clamp(14px, 1.2vw, 19px);
+}
+.timeline button:last-child {
+  border-right: 1px solid var(--line);
+}
+.timeline button.active {
+  color: var(--ink);
+  background: var(--accent);
+}
+.timeline button.passed {
+  color: #235d4f;
+}
+.pasteOptions {
+  margin-top: 14px;
+}
+.pasteOptions label {
+  display: block;
+  margin: 8px 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.blocker {
+  grid-column: 1/-1;
+  max-width: 640px;
+  margin: auto;
+  padding: var(--edge);
+  max-height: 100%;
+  overflow: auto;
+}
+.blocker small {
+  margin-top: 18px;
+}
+@keyframes mark {
+  50% {
+    box-shadow: 0 0 0 10px #ff602821;
+  }
+}
+@media (min-width: 801px) and (max-height: 790px) {
+  #drawing {
+    width: min(98%, 61vh);
+  }
+  .workText {
+    padding: 18px 0;
+  }
+  .workText p {
+    margin-block: 12px;
+  }
+  .workActions {
+    margin-top: 14px;
+  }
+}
+@media (min-width: 801px) and (max-width: 1030px) {
+  .tools {
+    gap: 8px;
+  }
+  nav {
+    gap: 24px;
+  }
+  .toolRow {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .workActions {
+    gap: 10px;
+  }
+  .workActions .primary {
+    padding: 12px;
+  }
+  .timeline button {
+    flex-direction: column;
+  }
+}
+@media (max-width: 800px) {
+  header {
+    flex-wrap: wrap;
+    gap: 0;
+    height: auto;
+    padding-top: 10px;
+  }
+  nav {
+    width: 100%;
+    order: 3;
+    justify-content: space-between;
+    height: 44px;
+    gap: 0;
+  }
+  nav button {
+    font-size: 15px;
+  }
+  #workshop {
+    display: flex;
+    flex-direction: column;
+  }
+  .workCopy {
+    display: contents;
+  }
+  .benchHead {
+    order: 1;
+    margin: 9px var(--edge) 0;
+    font-size: 11px;
+  }
+  .benchHead div {
+    gap: 12px;
+  }
+  .meter {
+    order: 2;
+    margin: 4px var(--edge) 0;
+    height: 3px;
+  }
+  .workText {
+    order: 3;
+    display: contents;
+  }
+  .workText > .kicker {
+    order: 3;
+    margin: 15px var(--edge) 0;
+  }
+  .workText h1 {
+    order: 4;
+    font-size: clamp(31px, 8.4vw, 48px);
+    margin: 9px var(--edge);
+  }
+  .benchItem {
+    order: 5;
+    margin: 0 var(--edge);
+    font-size: 12px;
+  }
+  .workText > p {
+    order: 6;
+    margin: 8px var(--edge);
+    font-size: 15px;
+    max-width: none;
+  }
+  .bench {
+    order: 7;
+    padding: 3px var(--edge);
+  }
+  #drawing {
+    width: min(100%, 52vh);
+  }
+  .benchLabel,
+  .bench > small {
+    font-size: 10px;
+    max-width: min(100%, 52vh);
+  }
+  .toolRow {
+    order: 8;
+    margin: 5px var(--edge);
+    gap: 12px;
+    min-height: 57px;
+    padding: 6px 0;
+  }
+  #message {
+    font-size: 13px;
+  }
+  .pasteOptions {
+    order: 9;
+    margin: 10px var(--edge);
+  }
+  .workActions,
+  .workText > .actions {
+    order: 10;
+    margin: 10px var(--edge) 16px;
+    gap: 15px;
+    font-size: 14px;
+  }
+  .timeline {
+    order: 11;
+    padding: 0;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+  .timeline button {
+    padding: 12px 0;
+    flex-direction: column;
+    font-size: clamp(8px, 2vw, 13px);
+    gap: 5px;
+  }
+  .blocker {
+    margin-top: 40px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #workshop * {
+    animation: none !important;
+  }
+}
