@@ -1,3 +1,4 @@
+import { powerSupply, profile, rocker } from "./psu.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { placement } from "./motion.js";
 import {
@@ -190,6 +191,13 @@ function pasteDrop(rig, p) {
   rig.add(bead);
   return bead;
 }
+// The dock and the installed bay share the same orientation and scale.
+function baySupply(p) {
+  const item = powerSupply(p);
+  item.rotation.y = -Math.PI / 2;
+  item.scale.set(0.305, 0.34, 182 / (profile(p).depth + 62));
+  return item;
+}
 function populate(rig, s, parts, has, hits) {
   const { box, disc, screw, fan, tube, part, torus } = tools(rig);
   const id = s.id,
@@ -359,7 +367,11 @@ function populate(rig, s, parts, has, hits) {
     if (has("shield")) box(-207, 100, 27, 14, 122, 57, silver, 2);
     if (has("posts"))
       for (const [x, y] of holes) disc(x - 310, 250 - y, -3, 8, 16, brass, 6);
-    if (has("psu")) part(5, parts[5], -122, -175, 32, 182, 97, 94);
+    if (has("psu")) {
+      const supply = baySupply(parts[5]);
+      supply.position.set(-127, -177, 32);
+      rig.add(supply);
+    }
     if (has("route"))
       for (let j = 0; j < 5; j++)
         tube(
@@ -515,27 +527,29 @@ function populate(rig, s, parts, has, hits) {
     }
     depth = 49;
   } else if (scene === "power" || scene === "rear") {
-    box(0, -4, 0, 409, 265, 135, ink, 10);
-    for (let j = 0; j < 12; j++)
-      for (let a = 0; a < 20; a++)
-        disc(-174 + a * 18, 92 - j * 18, 68, 7, 2, grey, 6);
-    box(-83, 15, 73, 127, 95, 17, 0x363835, 5);
-    for (let j = 0; j < 3; j++)
-      box(-113 + j * 30, 15 + (j === 1 ? 10 : 0), 88, 9, 22, 19, silver);
-    box(107, 12, 74, 74, 118, 23, dark, 8);
-    if (hits.length) {
-      box(-83, 15, 100, 125, 90, 44, dark, 8);
+    const front = profile(parts[5]).depth / 2;
+    const switching = id === "mains" && hits.length > 0;
+    const supply = powerSupply(parts[5], { switchInstalled: !switching });
+    rig.add(supply);
+    if (scene === "power") {
+      for (const x of [-180, 180])
+        for (const y of [111, -118]) screw(x, y, front + 10, 10);
+    }
+    if (switching) {
+      box(-83, 15, front + 40, 120, 86, 60, dark, 9);
+      for (let i = 0; i < 5; i++)
+        disc(-83, 15, front + 73 + i * 6, 21 - i, 4, grey);
       tube(
         [
-          [-83, 15, 115],
-          [-92, -86, 152],
-          [-183, -171, 130],
+          [-83, 15, front + 91],
+          [-92, -79, front + 132],
+          [-184, -163, front + 138],
         ],
-        16,
+        14,
         ink,
       );
     }
-    depth = 89;
+    depth = front + (scene === "rear" ? 6 : switching ? 21 : 12);
   } else if (scene === "radiator") {
     box(0, -10, 0, 416, 251, 60, ink, 10);
     for (let j of [-1, 1]) fan(j * 95, -10, 35, 92);
@@ -685,7 +699,7 @@ function moving(s, parts, has, hits) {
       12,
       ink,
     );
-  } else if (id === "psu") part(5, parts[5], 0, 0, 0, 175, 112, 68);
+  } else if (id === "psu") item.add(baySupply(parts[5]));
   else if (id === "gpu") part(3, parts[3], 0, 0, 0, 263, 98, 60);
   else if (id.startsWith("ram")) {
     box(0, 0, 0, 223, 57, 14, ink, 3);
@@ -736,11 +750,8 @@ function moving(s, parts, has, hits) {
       box(0, j * 55, 0, 98, 12, 12, grey);
     }
   } else if (id === "backplate") box(0, 0, 0, 166, 106, 22, grey, 6);
-  else if (
-    id === "start" ||
-    id === "desktop" ||
-    (id === "mains" && hits.length === 1)
-  ) {
+  else if (id === "mains") return rocker();
+  else if (id === "start" || id === "desktop") {
     box(0, 0, 0, 70, 64, 26, ink, 5);
     disc(0, 0, 15, 20, 8, orange);
   } else if (id === "os" || id === "input") {
@@ -902,14 +913,17 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     source = vec(),
     goal = vec(),
     pos = vec();
+  const rear = s.scene === "rear" || s.scene === "power";
   rig.scale.setScalar(
-    !step
-      ? 1.15
-      : ["board", "ram"].includes(s.scene)
-        ? 1.34
-        : s.scene === "case"
-          ? 0.9
-          : 1.03,
+    rear
+      ? 0.9
+      : !step
+        ? 1.15
+        : ["board", "ram"].includes(s.scene)
+          ? 1.34
+          : s.scene === "case"
+            ? 0.9
+            : 1.03,
   );
   rig.position.y = step ? 78 : 0;
   if (s.scene === "board" || s.scene === "ram") rig.position.set(65, 40, 0);
@@ -927,7 +941,11 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
   }
   function project() {
     key.shadow.needsUpdate = true;
-    rig.rotation.set(view.pitch, view.yaw, -0.038);
+    rig.rotation.set(
+      view.pitch + (rear ? 0.12 : 0),
+      view.yaw - (rear ? 0.14 : 0),
+      -0.038,
+    );
     if (!item) return;
     rig.updateMatrixWorld();
     const point = socket.clone().applyMatrix4(rig.matrixWorld);
@@ -943,7 +961,7 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     source.copy(slide ? point : dock);
     goal.copy(slide ? dock : point);
     if (slide && !remove) {
-      const up = ["clips", "lever"].includes(s.id);
+      const up = ["clips", "lever", "mains"].includes(s.id);
       goal.copy(source);
       goal.y = clamp(goal.y + (up ? 92 : -92), -285, 298);
     }
@@ -966,6 +984,10 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
     item.rotation.y = -0.26;
 
     if (s.id === "film") item.scale.setScalar(1.2);
+    if (s.id === "psu") {
+      item.rotation.set(0.4, -0.53, -0.045);
+      item.scale.setScalar(1.07);
+    }
 
     if (s.id === "clips" || (s.id === "slots" && idx))
       item.scale.setScalar(0.45);
@@ -1021,6 +1043,10 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
           item.position.sub(vec(-114 * lift, 0, 0).applyEuler(item.rotation));
       }
       if (s.id.startsWith("ram")) item.rotation.z = (lift * Math.PI) / 2;
+      if (s.id === "psu" && !reduced()) {
+        item.rotation.y += lift * (1 - align) * 0.5;
+        item.rotation.x += lift * (1 - align) * 0.17;
+      }
       if (s.mode === "plug" && !reduced()) item.rotateY(-align * 1.25);
       if (s.id.startsWith("ssd") && !reduced()) item.rotateY(align * 0.48);
       if (slide && !remove) {
@@ -1038,6 +1064,9 @@ export function workbench(host, step, parts, has, hits, drop, feedback, view) {
                 .add(vec(0, 59 * (1 - Math.cos(a)), 59 * Math.sin(a))),
             ),
           );
+        } else if (s.id === "mains") {
+          item.scale.setScalar(rig.scale.x);
+          item.rotateX(0.23 - 0.46 * travel);
         } else if (power) {
           item.scale.setScalar(0.52);
           item.position.y -= travel * 10;

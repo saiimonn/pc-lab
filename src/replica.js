@@ -1,3 +1,4 @@
+import { powerSupply } from "./psu.js";
 import { finish, blade, pcbMaterial, ventMaterial } from "./finish.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -11,6 +12,12 @@ const ink = 0x191a20,
   red = 0xd43931,
   green = 0x6aa32c;
 export function replica(i, p) {
+  if (i === 5) {
+    const psu = powerSupply(p);
+    // Use the same unit scale as the other catalog objects in the preview camera.
+    psu.scale.setScalar(0.006);
+    return psu;
+  }
   const root = new T.Group(),
     name = p.name,
     k = p.kind,
@@ -283,18 +290,6 @@ export function replica(i, p) {
     box(-0.1, 0, 0.175, 2.52, 0.57, 0.02, ink);
     print(name, -0.14, 0.045, 0.19, 2.32, 0.18);
     box(-0.1, -0.17, 0.19, 2.3, 0.04, 0.015, /Samsung/.test(name) ? red : blue);
-  } else if (i === 5) {
-    box(0, 0, 0, 2.4, 2.2, 1.38, ink, 0.07);
-    box(0, 0, -0.7, 2.19, 1.95, 0.04, ventMaterial());
-    for (let j = 0; j < 4; j++)
-      box(0, 0.08, 0.83, 0.033, 1.92, 0.04, gray).rotation.z =
-        (j * Math.PI) / 4;
-
-    fan(0, 0.08, 0.71, 0.94);
-    for (let j = 0; j < 10; j++)
-      ring(0, 0.08, 0.89, 0.1 + j * 0.091, 0.012, gray);
-    holes(1.06, 0.95, 0.697);
-    print(name, 0, -0.987, 0.71, 2.04, 0.13);
   } else if (i === 6) {
     const h = p.size === "ATX" ? 3.94 : 3.24;
     box(0, 0, 0, 1.93, h, 3.41, ink, 0.06);
@@ -696,8 +691,8 @@ export function preview(host, i, p) {
   obj.position.sub(bounds.getCenter(new T.Vector3()));
   scene.add(obj);
   const radius = bounds.getSize(new T.Vector3()).length() * 0.55;
-  let yaw = i === 6 ? -0.74 : 0.34,
-    pitch = 0.24,
+  let yaw = i === 6 ? -0.74 : i === 5 ? 0.56 : 0.34,
+    pitch = i === 5 ? 0.49 : 0.24,
     drag;
   function draw() {
     const aspect = canvas.clientWidth / canvas.clientHeight;
