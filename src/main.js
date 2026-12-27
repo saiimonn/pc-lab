@@ -15,7 +15,6 @@ import {
   Minimize,
   Rotate3d,
   X,
-  Check,
   ArrowUpRight,
   ChevronRight,
 } from "lucide";
@@ -29,7 +28,6 @@ const icons = {
   Minimize,
   Rotate3d,
   X,
-  Check,
   ArrowUpRight,
   ChevronRight,
 };
@@ -82,7 +80,6 @@ const normalize = (ids) =>
   starter.map((_, i) => (i === 7 && ids.length === 7 ? 0 : (ids[i] ?? null)));
 let current = 0,
   building = false,
-  done = [],
   parts = starter.slice(),
   prices = {},
   budget = 1200,
@@ -91,7 +88,6 @@ let current = 0,
 try {
   const data = JSON.parse(localStorage.pcLab);
   if (data) {
-    done = data.done;
     parts = normalize(data.parts);
     if (Object.hasOwn(rates, data.currency)) currency = data.currency;
     prices = data.prices || {};
@@ -107,7 +103,6 @@ const price = (p) => prices[p.name] ?? p.price;
 const save = () => {
   try {
     localStorage.pcLab = JSON.stringify({
-      done,
       parts,
       prices,
       budget,
@@ -186,7 +181,7 @@ function menu() {
           no(i) +
             " / " +
             name +
-            icon(done.includes(i) ? "Check" : "ArrowUpRight"),
+            icon("ArrowUpRight"),
           "item",
         ),
       )
@@ -200,46 +195,13 @@ function menu() {
     }),
   );
 }
-function quiz() {
-  const l = lessons[current];
-  modal(
-    "Knowledge check",
-    `<p>${l[4]}</p>${l[5].map((a, i) => button("a" + i, a, "item")).join("")}<p role="status" id="feedback"></p>`,
-  );
-  l[5].forEach((_, i) =>
-    bind("a" + i, () => {
-      const reason = l[3][[2, 1, 1, 1, 0, 0, 1, 1][current]][1];
-      if (i !== l[6]) {
-        $("#feedback").textContent = "Try again. " + reason;
-        return;
-      }
-      if (!done.includes(current)) done.push(current);
-      render();
-      modal(
-        "Correct",
-        `<p>${reason}</p>${button("continue", (done.length === 8 ? "Open PC builder" : "Next unfinished lesson") + icon("ArrowRight"), "primary")}`,
-      );
-      bind("continue", () => {
-        dialog.close();
-        if (done.length === 8) {
-          navigate("build");
-        } else
-          select(
-            lessons
-              .map((_, i) => (current + i + 1) % 8)
-              .find((i) => !done.includes(i)),
-          );
-      });
-    }),
-  );
-}
 function lesson() {
   const [name, , desc, topics] = lessons[current];
   aside.innerHTML = `<article><div class="kicker"><b></b> Lesson ${no(current)} / 08</div>
  <h1 class="n${current}">${names[current]}</h1><div class="sub">${subtitles[current]}</div><p class="lead">${desc}</p>
  <div class="gloss">${topics.map(([head, body]) => `<div><strong>${head}</strong><span>${body}</span></div>`).join("")}</div>
- <div class="actions">${button("quiz", (done.includes(current) ? "Passed · retry" : "Quick check") + icon("ArrowUpRight"), "primary")}${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"))}</div></article>`;
-  bind("quiz", quiz);
+ <div class="actions">${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"), "primary")}${button("practicePart","Assembly "+icon("ArrowUpRight"))}</div></article>`;
+  bind("practicePart",()=>navigate("assembly"));
   bind("next", () => {
     if (current === 7) {
       navigate("build");
@@ -534,7 +496,9 @@ function builder() {
     bind("starter", () => change(starter.slice()));
   });
 }
+let releaseBench;
 function render() {
+  releaseBench?.(); releaseBench=null;
   const assembling = location.hash === "#assembly";
   document.body.classList.toggle("assembling", assembling);
   $("#workshop").hidden = !assembling;
@@ -543,14 +507,14 @@ function render() {
     $("#learn").classList.remove("on");
     $("#build").classList.remove("on");
     $("#progress").textContent = "Assembly";
-    assembly(parts, modal, () => navigate("build"));
+    releaseBench=assembly(parts, modal, () => navigate("build"));
     return;
   }
   $("#workshop").replaceChildren();
 
   save();
   document.body.classList.toggle("building", building);
-  $("#progress").innerHTML = `<span>${done.length} / 8</span> checks`;
+  $("#progress").innerHTML = `<span>Index ☰</span>`;
   $("#learn").classList.toggle("on", !building);
   $("#build").classList.toggle("on", building);
   lessons.forEach((_, i) => {
@@ -562,9 +526,7 @@ function render() {
       ? parts[i] == null
         ? "+"
         : no(i)
-      : done.includes(i)
-        ? "✓"
-        : no(i);
+      : no(i);
   });
   building ? builder() : lesson();
   view("select", building ? -1 : current, building ? parts : starter);
@@ -590,7 +552,7 @@ bind("help", () => {
     return $("#manual").click();
   modal(
     "Using PC Lab",
-    "<p>Pick a part below or click it in the tower. Drag to rotate. Isolate pulls one component out for a closer look. The cooler is hidden during most lessons so the CPU is visible.</p><p>Pass a quick check to mark a lesson complete. Open PC builder at any time to swap parts, set a budget and save a build for comparison. Your work stays in this browser.</p><p>The report explains power estimates and fit checks. Choose Assembly to practice installing your parts. Always check the exact manufacturer specifications before ordering.</p>",
+    "<p>Pick a part below or click it in the tower. Drag to rotate. Isolate pulls one component out for a closer look. The cooler is hidden during most lessons so the CPU is visible.</p><p>Open PC builder at any time to swap parts, set a budget and save a build for comparison. Your work stays in this browser.</p><p>The report explains power estimates and fit checks. Choose Assembly to practice installing your parts. Always check the exact manufacturer specifications before ordering.</p>",
   );
 });
 lessons.forEach((_, i) => bind("tag" + i, () => select(i)));
