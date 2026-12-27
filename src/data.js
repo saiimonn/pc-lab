@@ -11,9 +11,6 @@ export const lessons = [
       ],
       ["Socket", "The CPU must fit the socket on your motherboard."],
     ],
-    "What must match between the CPU and motherboard?",
-    ["Socket", "Clock speed", "Core count"],
-    0,
   ],
   [
     "Motherboard",
@@ -30,9 +27,6 @@ export const lessons = [
         "Each board takes a specific memory generation, such as DDR5.",
       ],
     ],
-    "Which board fits a Micro-ATX-only case?",
-    ["ATX", "Micro-ATX", "Extended ATX"],
-    1,
   ],
   [
     "RAM",
@@ -49,9 +43,6 @@ export const lessons = [
         "Two matching sticks in the recommended slots can transfer data in parallel.",
       ],
     ],
-    "Which kit fits a DDR5 board?",
-    ["DDR4", "Either generation", "DDR5"],
-    2,
   ],
   [
     "GPU",
@@ -68,9 +59,6 @@ export const lessons = [
         "Check the recommended system wattage and required power cables.",
       ],
     ],
-    "Will a 348 mm card fit in 315 mm of space?",
-    ["Yes", "No"],
-    1,
   ],
   [
     "SSD",
@@ -81,9 +69,6 @@ export const lessons = [
       ["M.2 size", "An M.2 2280 drive measures 22 mm by 80 mm."],
       ["NVMe", "This protocol lets an SSD communicate over PCI Express lanes."],
     ],
-    "Where should a saved photo stay after shutdown?",
-    ["SSD", "RAM", "CPU cache"],
-    0,
   ],
   [
     "PSU",
@@ -100,9 +85,6 @@ export const lessons = [
       ],
       ["Efficiency", "Higher efficiency means less energy is wasted as heat."],
     ],
-    "Which meets an 850 W recommendation?",
-    ["550 W", "650 W", "850 W"],
-    2,
   ],
   [
     "Case",
@@ -119,25 +101,18 @@ export const lessons = [
         "Intake fans bring in cool air. Exhaust fans push hot air out.",
       ],
     ],
-    "What can reduce graphics card clearance?",
-    ["Extra SSD capacity", "A front radiator", "Faster RAM"],
-    1,
   ],
-];
-
-lessons.push([
-  "Cooler",
-  "CPU cooler",
-  "Heat moves from the CPU into a metal base, along heat pipes and out through a stack of fins. A fan moves air over those fins to carry the heat away.",
   [
-    ["Mount", "The mounting kit must support the CPU socket."],
-    ["Height", "The side panel must close over the top of the cooler."],
+    "Cooler",
+    "CPU cooler",
+    "Heat moves from the CPU into a metal base, along heat pipes and out through a stack of fins. A fan moves air over those fins to carry the heat away.",
     [
-      "Heat load",
-      "A bigger heatsink can dissipate more heat at lower fan speeds.",
+      ["Mount", "The mounting kit must support the CPU socket."],
+      ["Height", "The side panel must close over the top of the cooler."],
+      [
+        "Heat load",
+        "A bigger heatsink can dissipate more heat at lower fan speeds.",
+      ],
     ],
   ],
-  "What decides whether the side panel closes?",
-  ["SSD size", "Cooler height", "Socket name"],
-  1,
-]);
+];

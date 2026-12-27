@@ -63,18 +63,16 @@ function open(saved) {
   };
   return { click, get, w };
 }
-test("quizzes allow retries and record each lesson once", () => {
+test("each field guide lesson links straight to the next lesson and assembly", () => {
   const { click, get, w } = open();
   lessons.forEach((l, i) => {
     click("tag" + i);
-    click("quiz");
-    click("a" + ((l[6] + 1) % l[5].length));
-    assert.match(get("feedback").textContent, /Try again/);
-    click("a" + l[6]);
-    click("continue");
+    assert.equal(l.length, 4);
+    assert.equal(get("quiz"), null);
+    assert.ok(get("next") && get("practicePart"));
   });
-  assert.match(get("progress").textContent, /8 \/ 8/);
-  assert.ok(get("summary"));
+  click("practicePart");
+  assert.ok(get("drawing"));
   w.close();
 });
 test("swap, troubleshoot, persist, remove, rebuild", () => {
@@ -229,5 +227,233 @@ test("search, inspect and install an Arc card and export a peso quote", async ()
   assert.match(data, /Arc B580/);
   assert.match(data, /Logitech G Pro X TKL/);
   assert.doesNotMatch(data, /undefined|NaN/);
+  w.close();
+});
+import { procedure } from "../src/procedure.js";
+import { resolve } from "../src/catalog.js";
+
+function drag(w, mode = "fit") {
+  const doc = w.document;
+  const host = doc.querySelector("#drawing");
+  host.getBoundingClientRect = () => ({
+    left: 0,
+    top: 0,
+    width: 720,
+    height: 680,
+  });
+  const at = (selector) => {
+    const el = host.querySelector(selector);
+    return {
+      clientX: parseFloat(el.style.left) * 7.2,
+      clientY: parseFloat(el.style.top) * 6.8,
+    };
+  };
+  const from = at(".grab"),
+    to = at(".dropZone");
+  for (const { clientX: x, clientY: y } of [from, to])
+    assert.ok(x > 0 && x < 720 && y > 0 && y < 680, JSON.stringify({ x, y }));
+  const emit = (event, point) =>
+    host.dispatchEvent(
+      new w.MouseEvent(event, { ...point, bubbles: true, button: 0 }),
+    );
+  emit("pointerdown", mode === "orbit" ? { clientX: 32, clientY: 230 } : from);
+  const end =
+    mode === "miss"
+      ? { clientX: 5, clientY: 625 }
+      : mode === "still"
+        ? from
+        : to;
+  emit("pointermove", end);
+  if (mode === "fit") assert.ok(host.querySelector(".dropZone.fit"));
+  emit(mode === "cancel" ? "pointercancel" : "pointerup", end);
+}
+function walkBench(ids, factory = false) {
+  const { click, get, w } = open(JSON.stringify({ parts: ids }));
+  const list = procedure(resolve(ids), factory);
+  const doc = w.document;
+  click("assembly");
+  assert.equal(w.location.hash, "#assembly");
+  for (const s of list) {
+    assert.equal(doc.querySelector("#workshop h1").textContent, s.title, s.id);
+    assert.equal(get("advance"), null);
+    assert.ok(!["pick", "tap"].includes(s.mode));
+    if (s.id === "film" && factory) click("coated");
+    for (let i = 0; i < s.targets.length; i++) {
+      const old = get("drawing");
+      assert.ok(!old.querySelector("button"));
+      assert.ok(!old.querySelector(".fit"));
+      old.querySelector(".grab").click();
+      old.querySelector(".dropZone").click();
+      assert.equal(get("drawing"), old);
+      if (i === 0 && ["open", "cpuFan", "paste"].includes(s.id)) {
+        for (const m of ["still", "cancel", "miss", "orbit"]) {
+          drag(w, m);
+          assert.equal(get("drawing"), old);
+        }
+      }
+      drag(w);
+      assert.ok(get("drawing") !== old, s.id);
+      if (s.id === "posts" && i === 1) {
+        click("undoAction");
+        assert.match(doc.querySelector(".benchLabel").textContent, /Move 2 /);
+        drag(w);
+        click("learn");
+        click("assembly");
+        assert.match(doc.querySelector(".benchLabel").textContent, /Move 3 /);
+      }
+    }
+  }
+  assert.equal(doc.querySelector("#workshop h1").textContent, "Ready to run");
+  click("build");
+  click("assembly");
+  assert.ok(get("again"));
+  click("again");
+  click("confirmRestart");
+  assert.equal(doc.querySelector("#workshop h1").textContent, "Open the case");
+  assert.deepEqual(JSON.parse(w.localStorage.pcLab).parts, ids);
+  w.close();
+}
+test("Assemble the starter PC from scratch, reject clicks and missed drops and resume mid-step", () =>
+  walkBench(starter));
+test("Assembly adapts to liquid cooling, extra drives, a hub, lights and integrated graphics", () => {
+  const ids = starter.slice();
+  ids[3] = 13;
+  ids[7] = 4;
+  ids[8] = 1;
+  ids[9] = 0;
+  ids[10] = 2;
+  ids[11] = 2;
+  ids[12] = 1;
+  ids[13] = 1;
+  ids[16] = 0;
+  const list = procedure(resolve(ids), true);
+  assert.ok(!list.some((s) => s.id === "gpu" || s.id === "paste"));
+  assert.ok(list.some((s) => s.id === "pumpUsb"));
+  walkBench(ids, true);
+});
+test("Assembly can use starter hardware without overwriting an incomplete build", () => {
+  const parts = starter.map(() => null);
+  const { click, get, w } = open(JSON.stringify({ parts, done: [] }));
+  click("build");
+  click("startAssembly");
+  assert.ok(get("practice"));
+  click("practice");
+  assert.ok(get("drawing"));
+  click("build");
+  assert.deepEqual(JSON.parse(w.localStorage.pcLab).parts, parts);
+  w.close();
+});
+test("Intel contact frame, dual GPU power, optional devices and PC assembly", () => {
+  const ids = starter.slice();
+  ids[0] = 1;
+  ids[1] = 1;
+  ids[2] = 1;
+  ids[3] = 6;
+  ids[5] = 1;
+  ids[7] = 3;
+  for (let i = 11; i < ids.length; i++) ids[i] = 0;
+  const steps = procedure(resolve(ids));
+  assert.ok(steps.some((s) => s.id === "frame"));
+  assert.ok(steps.some((s) => s.id === "gpuWire1"));
+  assert.ok(steps.some((s) => s.id === "desk30"));
+  assert.ok(assess(ids).errors.every((e) => e.advisory));
+  walkBench(ids);
+});
+test("AM4 air cooling and all motherboard mounting layouts", () => {
+  const ids = starter.slice();
+  ids[0] = 9;
+  ids[1] = 5;
+  ids[2] = 1;
+  ids[7] = 5;
+  assert.equal(assess(ids).errors.length, 0);
+  const plan = procedure(resolve(ids));
+  assert.match(plan.find((s) => s.id === "lever").text, /underside pins/);
+  assert.equal(plan.find((s) => s.id === "screws").targets.length, 9);
+  assert.ok(plan.every((s) => s.id !== "frame"));
+  walkBench(ids);
+});
+
+test("keyboard assembly requires movement before release", () => {
+  const { w, click, get } = open();
+  click("assembly");
+  const origin = get("drawing");
+  const model = origin.querySelector(".grab");
+  const goal = origin.querySelector(".dropZone");
+  const key = (k) =>
+    model.dispatchEvent(
+      new w.KeyboardEvent("keydown", { key: k, bubbles: true }),
+    );
+  key("Enter");
+  assert.equal(get("drawing"), origin);
+  for (const [axis, factor, neg, pos] of [
+    ["left", 7.2, "ArrowLeft", "ArrowRight"],
+    ["top", 6.8, "ArrowUp", "ArrowDown"],
+  ]) {
+    const delta = Math.round(
+      ((parseFloat(goal.style[axis]) - parseFloat(model.style[axis])) *
+        factor) /
+        35,
+    );
+    for (let i = 0; i < Math.abs(delta); i++) key(delta < 0 ? neg : pos);
+  }
+  assert.ok(goal.classList.contains("fit"));
+  key("Enter");
+  assert.ok(get("drawing") !== origin);
+  assert.equal(w.document.activeElement, get("drawing").querySelector(".grab"));
+  w.close();
+});
+test("previous practice resumes at the equivalent model after prompts were removed", () => {
+  const { w, click, get } = open();
+  w.localStorage.setItem(
+    "pcLab.assembly.v1." + starter.map((x) => x ?? "-").join("."),
+    JSON.stringify({ pos: 7, factory: false, hits: [] }),
+  );
+  click("assembly");
+  assert.match(get("workshop").textContent, /Seat the CPU/);
+  drag(w);
+  click("undoAction");
+  assert.match(get("workshop").textContent, /Seat the CPU/);
+  w.close();
+});
+
+test("animation completes once and navigation cancels an in-flight placement", () => {
+  const { w, get, click } = open();
+  const pending = new Map();
+  let frame = 0;
+  w.requestAnimationFrame = (fn) => {
+    pending.set(++frame, fn);
+    return frame;
+  };
+  w.cancelAnimationFrame = (n) => pending.delete(n);
+  function tick(ms) {
+    const tasks = [...pending.values()];
+    pending.clear();
+    for (const fn of tasks) fn(w.performance.now() + ms);
+  }
+  click("assembly");
+  const before = get("drawing");
+  drag(w);
+  assert.ok(before.classList.contains("seating"));
+  tick(450);
+  assert.equal(get("drawing"), before);
+  tick(1800);
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
+  drag(w);
+  tick(400);
+  click("learn");
+  tick(1700);
+  click("assembly");
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
+  w.close();
+});
+test("reduced motion bypasses animated alignment and withdrawal", () => {
+  const { w, get, click } = open();
+  w.requestAnimationFrame = () => {
+    throw Error("unexpected motion");
+  };
+  w.matchMedia = () => ({ matches: true });
+  click("assembly");
+  drag(w);
+  assert.match(get("workshop").textContent, /Move 2 \/ 2/);
   w.close();
 });

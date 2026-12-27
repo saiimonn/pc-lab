@@ -1,3 +1,5 @@
+import { powerSupply } from "./psu.js";
+import { finish, blade, pcbMaterial, ventMaterial } from "./finish.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 const ink = 0x191a20,
@@ -10,6 +12,12 @@ const ink = 0x191a20,
   red = 0xd43931,
   green = 0x6aa32c;
 export function replica(i, p) {
+  if (i === 5) {
+    const psu = powerSupply(p);
+    // Use the same unit scale as the other catalog objects in the preview camera.
+    psu.scale.setScalar(0.006);
+    return psu;
+  }
   const root = new T.Group(),
     name = p.name,
     k = p.kind,
@@ -29,11 +37,13 @@ export function replica(i, p) {
     if (!materials.has(c))
       materials.set(
         c,
-        new T.MeshStandardMaterial({
-          color: c,
-          metalness: c === silver || c === gold ? 0.55 : 0.22,
-          roughness: 0.42,
-        }),
+        c.isMaterial
+          ? c
+          : new T.MeshStandardMaterial({
+              color: c,
+              metalness: c === silver || c === gold ? 0.74 : 0.18,
+              roughness: 0.42,
+            }),
       );
     const m = new T.Mesh(geo, materials.get(c));
     m.position.set(x, y, z);
@@ -76,6 +86,7 @@ export function replica(i, p) {
     el.width = 768;
     el.height = 100;
     const ctx = el.getContext("2d");
+    if (!ctx) return;
     ctx.font = "bold 82px Arial";
     ctx.fillStyle = color;
     ctx.textAlign = "center";
@@ -92,18 +103,8 @@ export function replica(i, p) {
   }
   function fan(x, y, z, r, c = gray, edge = black) {
     disc(x, y, z, r, 0.09, black);
-    for (let j = 0; j < 11; j++) {
-      const a = (j * Math.PI * 2) / 11;
-      oval(
-        x + Math.cos(a) * r * 0.55,
-        y + Math.sin(a) * r * 0.55,
-        z + 0.055,
-        r * 0.405,
-        r * 0.12,
-        r * 0.055,
-        c,
-      ).rotation.z = a + 0.55;
-    }
+    for (let j = 0; j < 9; j++)
+      shape(blade(r, (j * Math.PI * 2) / 9), x, y, z + 0.078, c);
     ring(x, y, z + 0.065, r * 0.97, r * 0.035, edge);
     disc(x, y, z + 0.1, r * 0.25, 0.08, ink);
     disc(x, y, z + 0.15, r * 0.13, 0.035, c);
@@ -141,6 +142,10 @@ export function replica(i, p) {
             p.socket === "AM4" ? 0.18 : 0.025,
             gold,
           );
+    for (const sign of [-1, 1])
+      for (let i = 0; i < 5; i++)
+        box(sign * 0.811, 0.22 - i * 0.11, 0.061, 0.049, 0.059, 0.031, gold);
+    print(p.socket || "", 0, -0.42, 0.186, 0.46, 0.07, "#555");
     print(
       p.integrated ? "iGPU" : amd ? "RYZEN" : "intel CORE",
       0,
@@ -154,9 +159,28 @@ export function replica(i, p) {
   } else if (i === 1) {
     const h = p.size === "ATX" ? 3.6 : 2.92,
       light = /ASRock|PLUS/.test(name) ? silver : gray;
-    box(0, 0, 0, 2.87, h, 0.08, 0x22272a);
-    for (let a = 0; a < 32; a++)
-      box(-1.34 + a * 0.086, 0, 0.05, 0.009, h - 0.15, 0.01, gray);
+    box(0, 0, 0, 2.87, h, 0.08, pcbMaterial());
+    for (let j = 0; j < 12; j++) {
+      disc(-0.82 + j * 0.103, 1.005, 0.11, 0.036, 0.105, silver);
+      disc(-0.84, 0.16 + j * 0.069, 0.114, 0.031, 0.105, silver);
+      box(1.275, 0.25 + j * 0.066, 0.108, 0.12, 0.058, 0.124, black);
+      for (const x of [1.25, 1.3])
+        box(x, 0.25 + j * 0.066, 0.172, 0.033, 0.031, 0.012, gray);
+    }
+    for (let j = 0; j < 13; j++)
+      box(-1.14, 0.065 + j * 0.095, 0.273, 0.41, 0.045, 0.07, ink);
+    for (let j = 0; j < 5; j++)
+      box(0.83, -0.95 + j * 0.078, 0.255, 0.44, 0.032, 0.03, gray).rotation.z =
+        0.23;
+    disc(-0.64, -0.485, 0.105, 0.15, 0.088, black);
+    disc(-0.64, -0.485, 0.16, 0.123, 0.055, silver);
+    ring(-0.64, -0.485, 0.19, 0.095, 0.008, gray);
+    print(p.socket, -0.3, 0.54, 0.3, 0.55, 0.103);
+    for (let j = 0; j < 4; j++)
+      box(0.48 + j * 0.195, 1.286, 0.19, 0.097, 0.109, 0.19, silver);
+    for (let j = 0; j < 7; j++)
+      box(-1.18 + j * 0.25, -h / 2 + 0.16, 0.115, 0.2, 0.12, 0.123, black);
+
     holes(1.32, h / 2 - 0.12, 0.055);
     box(-0.3, 0.53, 0.13, 0.85, 0.84, 0.17, silver);
     box(-0.3, 0.53, 0.24, 0.64, 0.65, 0.09, black);
@@ -258,24 +282,33 @@ export function replica(i, p) {
     );
   } else if (i === 4 || k === "nvme") {
     box(0, 0, 0, 3, 0.82, 0.085, 0x1e262c);
-    box(-1.48, 0, 0, 0.2, 0.74, 0.055, gold);
+    for (let j = 0; j < 22; j++)
+      if (j !== 5) box(-1.48, -0.337 + j * 0.032, 0, 0.19, 0.022, 0.081, gold);
     for (let a = 0; a < 4; a++)
       box(-1.05 + 0.65 * a, 0, 0.095, 0.58, 0.68, 0.124, black);
     ring(1.4, 0, 0.06, 0.08, 0.017, gold);
     box(-0.1, 0, 0.175, 2.52, 0.57, 0.02, ink);
     print(name, -0.14, 0.045, 0.19, 2.32, 0.18);
     box(-0.1, -0.17, 0.19, 2.3, 0.04, 0.015, /Samsung/.test(name) ? red : blue);
-  } else if (i === 5) {
-    box(0, 0, 0, 2.4, 2.2, 1.38, ink, 0.07);
-    fan(0, 0.08, 0.71, 0.94);
-    for (let j = 0; j < 10; j++)
-      ring(0, 0.08, 0.89, 0.1 + j * 0.091, 0.012, gray);
-    holes(1.06, 0.95, 0.697);
-    print(name, 0, -0.987, 0.71, 2.04, 0.13);
   } else if (i === 6) {
     const h = p.size === "ATX" ? 3.94 : 3.24;
     box(0, 0, 0, 1.93, h, 3.41, ink, 0.06);
     box(-0.97, 0, 0, 0.028, h - 0.27, 3.03, 0x343b42);
+    box(0, h / 2, 0, 1.6, 0.042, 2.38, ventMaterial());
+    for (const y of [-1, 1])
+      for (const z of [-1, 1])
+        disc(
+          -1,
+          y * (h / 2 - 0.21),
+          z * 1.42,
+          0.051,
+          0.046,
+          silver,
+        ).rotation.y = Math.PI / 2;
+    for (let j = 0; j < 3; j++)
+      box(-0.53 + 0.24 * j, h / 2, 1.44, 0.145, 0.043, 0.072, black);
+    disc(0.63, h / 2, 1.44, 0.098, 0.04, gray).rotation.x = Math.PI / 2;
+
     if (name.includes("North")) {
       for (let a = 0; a < 12; a++)
         box(-0.826 + a * 0.15, 0, 1.74, 0.086, h - 0.14, 0.11, 0xb67a46, 0.01);
@@ -648,6 +681,7 @@ export function preview(host, i, p) {
   host.append(canvas);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-2, 2, 1, -1, 0.01, 100);
+  finish(scene, renderer);
   scene.add(new T.HemisphereLight(0xffffff, 0xd5cbb6, 2.1));
   const light = new T.DirectionalLight(0xffffff, 2.7);
   light.position.set(4, 5, 7);
@@ -657,8 +691,8 @@ export function preview(host, i, p) {
   obj.position.sub(bounds.getCenter(new T.Vector3()));
   scene.add(obj);
   const radius = bounds.getSize(new T.Vector3()).length() * 0.55;
-  let yaw = i === 6 ? -0.74 : 0.34,
-    pitch = 0.24,
+  let yaw = i === 6 ? -0.74 : i === 5 ? 0.56 : 0.34,
+    pitch = i === 5 ? 0.49 : 0.24,
     drag;
   function draw() {
     const aspect = canvas.clientWidth / canvas.clientHeight;

@@ -1,3 +1,4 @@
+import { assembly } from "./assembly";
 import { extraNames, groups, category } from "./extras";
 import { rates, currencyFor } from "./currency";
 import { preview } from "./replica";
@@ -14,7 +15,6 @@ import {
   Minimize,
   Rotate3d,
   X,
-  Check,
   ArrowUpRight,
   ChevronRight,
 } from "lucide";
@@ -28,7 +28,6 @@ const icons = {
   Minimize,
   Rotate3d,
   X,
-  Check,
   ArrowUpRight,
   ChevronRight,
 };
@@ -81,7 +80,6 @@ const normalize = (ids) =>
   starter.map((_, i) => (i === 7 && ids.length === 7 ? 0 : (ids[i] ?? null)));
 let current = 0,
   building = false,
-  done = [],
   parts = starter.slice(),
   prices = {},
   budget = 1200,
@@ -90,7 +88,6 @@ let current = 0,
 try {
   const data = JSON.parse(localStorage.pcLab);
   if (data) {
-    done = data.done;
     parts = normalize(data.parts);
     if (Object.hasOwn(rates, data.currency)) currency = data.currency;
     prices = data.prices || {};
@@ -106,7 +103,6 @@ const price = (p) => prices[p.name] ?? p.price;
 const save = () => {
   try {
     localStorage.pcLab = JSON.stringify({
-      done,
       parts,
       prices,
       budget,
@@ -182,10 +178,7 @@ function menu() {
       .map((name, i) =>
         button(
           "lesson" + i,
-          no(i) +
-            " / " +
-            name +
-            icon(done.includes(i) ? "Check" : "ArrowUpRight"),
+          no(i) + " / " + name + icon("ArrowUpRight"),
           "item",
         ),
       )
@@ -194,42 +187,8 @@ function menu() {
   names.slice(0, 8).forEach((_, i) =>
     bind("lesson" + i, () => {
       dialog.close();
-      building = false;
+      if (building) navigate("learn");
       select(i);
-    }),
-  );
-}
-function quiz() {
-  const l = lessons[current];
-  modal(
-    "Knowledge check",
-    `<p>${l[4]}</p>${l[5].map((a, i) => button("a" + i, a, "item")).join("")}<p role="status" id="feedback"></p>`,
-  );
-  l[5].forEach((_, i) =>
-    bind("a" + i, () => {
-      const reason = l[3][[2, 1, 1, 1, 0, 0, 1, 1][current]][1];
-      if (i !== l[6]) {
-        $("#feedback").textContent = "Try again. " + reason;
-        return;
-      }
-      if (!done.includes(current)) done.push(current);
-      render();
-      modal(
-        "Correct",
-        `<p>${reason}</p>${button("continue", (done.length === 8 ? "Open PC builder" : "Next unfinished lesson") + icon("ArrowRight"), "primary")}`,
-      );
-      bind("continue", () => {
-        dialog.close();
-        if (done.length === 8) {
-          building = true;
-          render();
-        } else
-          select(
-            lessons
-              .map((_, i) => (current + i + 1) % 8)
-              .find((i) => !done.includes(i)),
-          );
-      });
     }),
   );
 }
@@ -238,12 +197,11 @@ function lesson() {
   aside.innerHTML = `<article><div class="kicker"><b></b> Lesson ${no(current)} / 08</div>
  <h1 class="n${current}">${names[current]}</h1><div class="sub">${subtitles[current]}</div><p class="lead">${desc}</p>
  <div class="gloss">${topics.map(([head, body]) => `<div><strong>${head}</strong><span>${body}</span></div>`).join("")}</div>
- <div class="actions">${button("quiz", (done.includes(current) ? "Passed · retry" : "Quick check") + icon("ArrowUpRight"), "primary")}${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"))}</div></article>`;
-  bind("quiz", quiz);
+ <div class="actions">${button("next", (current === 7 ? "Build a PC" : "Next lesson") + icon("ArrowRight"), "primary")}${button("practicePart", "Assembly " + icon("ArrowUpRight"))}</div></article>`;
+  bind("practicePart", () => navigate("assembly"));
   bind("next", () => {
     if (current === 7) {
-      building = true;
-      render();
+      navigate("build");
     } else select(current + 1);
   });
   $("#pin").textContent = name + " ↗";
@@ -485,7 +443,7 @@ function builder() {
  <div class="groups">${groups.map((g, k) => button("group" + k, g + (k ? " · " + m.parts.filter((v, j) => v && category(j) === k).length : ""), section === k ? "selected" : "")).join("")}</div>
  <small>${section ? "Optional add-ons" : "Core components"} · Use 3D ↗ in the list to inspect a model.</small>
  ${m.parts.map((p, i) => button("pick" + i, `<span>${lessons[i]?.[0] ?? names[i]}</span><b>${p?.name || "Choose model"}</b><span>${p ? money(price(p)) : "+"}</span>${icon("ChevronRight")}`, "part " + (section === category(i) ? "" : "off ") + (m.errors.some((e) => [e.a, e.b].includes(i)) ? "bad" : ""))).join("")}
- <div class="actions">${button("summary", (saved ? "Compare builds" : "Build report") + icon("ArrowUpRight"), "primary")}${button("saveBuild", saved ? "Update saved" : "Save build")}</div></article>`;
+ <div class="actions">${button("summary", (saved ? "Compare builds" : "Build report") + icon("ArrowUpRight"), "primary")}${button("saveBuild", saved ? "Update saved" : "Save build")}${button("startAssembly", "Assemble →")}</div></article>`;
   $("#metrics").innerHTML = [
     ["Est. load", unit(m.load, "W")],
     ["PSU margin", unit(m.spare, "W")],
@@ -506,6 +464,7 @@ function builder() {
     }),
   );
   models.forEach((_, i) => bind("pick" + i, () => picker(i)));
+  bind("startAssembly", () => navigate("assembly"));
   bind("prices", editPrices);
   bind("summary", summary);
   bind("saveBuild", () => {
@@ -534,10 +493,26 @@ function builder() {
     bind("starter", () => change(starter.slice()));
   });
 }
+let releaseBench;
 function render() {
+  releaseBench?.();
+  releaseBench = null;
+  const assembling = location.hash === "#assembly";
+  document.body.classList.toggle("assembling", assembling);
+  $("#workshop").hidden = !assembling;
+  $("#assembly").classList.toggle("on", assembling);
+  if (assembling) {
+    $("#learn").classList.remove("on");
+    $("#build").classList.remove("on");
+    $("#progress").textContent = "Assembly";
+    releaseBench = assembly(parts, modal, () => navigate("build"));
+    return;
+  }
+  $("#workshop").replaceChildren();
+
   save();
   document.body.classList.toggle("building", building);
-  $("#progress").innerHTML = `<span>${done.length} / 8</span> checks`;
+  $("#progress").innerHTML = `<span>Index ☰</span>`;
   $("#learn").classList.toggle("on", !building);
   $("#build").classList.toggle("on", building);
   lessons.forEach((_, i) => {
@@ -549,28 +524,35 @@ function render() {
       ? parts[i] == null
         ? "+"
         : no(i)
-      : done.includes(i)
-        ? "✓"
-        : no(i);
+      : no(i);
   });
   building ? builder() : lesson();
   view("select", building ? -1 : current, building ? parts : starter);
 }
-bind("learn", () => {
-  building = false;
+function route() {
+  if (dialog.open) dialog.close();
+  building = location.hash === "#build";
   render();
-});
-bind("build", () => {
-  building = true;
-  render();
-});
+}
+function navigate(to) {
+  const hash = "#" + to;
+  if (location.hash === hash) return route();
+  history.pushState(null, "", hash);
+  route();
+}
+window.addEventListener("popstate", route);
+bind("assembly", () => navigate("assembly"));
+bind("learn", () => navigate("learn"));
+bind("build", () => navigate("build"));
 bind("progress", menu);
-bind("help", () =>
+bind("help", () => {
+  if (document.body.classList.contains("assembling") && $("#manual"))
+    return $("#manual").click();
   modal(
     "Using PC Lab",
-    "<p>Pick a part below or click it in the tower. Drag to rotate. Isolate pulls one component out for a closer look. The cooler is hidden during most lessons so the CPU is visible.</p><p>Pass a quick check to mark a lesson complete. Open PC builder at any time to swap parts, set a budget and save a build for comparison. Your work stays in this browser.</p><p>The report explains power estimates and fit checks. Always check the exact manufacturer specifications before ordering.</p>",
-  ),
-);
+    "<p>Pick a part below or click it in the tower. Drag to rotate. Isolate pulls one component out for a closer look. The cooler is hidden during most lessons so the CPU is visible.</p><p>Open PC builder at any time to swap parts, set a budget and save a build for comparison. Your work stays in this browser.</p><p>The report explains power estimates and fit checks. Choose Assembly to practice installing your parts. Always check the exact manufacturer specifications before ordering.</p>",
+  );
+});
 lessons.forEach((_, i) => bind("tag" + i, () => select(i)));
 for (const id of ["plus", "minus", "home", "assembled"])
   bind(id, () => view(id));
@@ -587,5 +569,5 @@ document.onkeydown = (e) => {
   if (e.key === "Escape" && !dialog.open && stage.classList.contains("big"))
     full();
 };
-render();
+route();
 document.fonts?.ready.then(() => view("redraw"));

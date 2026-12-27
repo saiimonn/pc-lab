@@ -7,7 +7,7 @@ Explore a PC in 3D, learn what each part does, and try combinations of real hard
 Download the repository, extract it, and open `outputs/index.html` in a browser. The site runs offline. WebGL 2 enables the 3D view. Lessons and the builder also work without it.
 
 1. Drag the tower or switch to **Exploded**. Pick a thumbnail, then choose **Isolate** to inspect a part.
-2. Pass a quick check to mark that lesson complete.
+2. Use **Next lesson** or choose another part from the index.
 3. Open **PC Builder**. Try the RTX 4080 SUPER with the starter power supply, then swap to the RM850e.
 4. Choose **Reset → Remove all parts** to build from scratch.
 
@@ -17,13 +17,22 @@ Download the repository, extract it, and open `outputs/index.html` in a browser.
 
 Progress, the selected currency, quotes and builds use local browser storage. No account or server required.
 
+## Assembly practice
+
+Choose **Assembly** or open `outputs/index.html#assembly`. The starter PC has 45 hands-on steps. There are seven phases from preparing the case to a simulated first boot. Use the builder to try a different configuration. Missing or incompatible core components offer a starter exercise that leaves the selected parts unchanged.
+
+Drag the 3D part or tool onto the orange ring. Release when the ring turns green. Drag the surrounding space to rotate the view. With a keyboard, Tab to the model, use the arrows to move it, then press Enter to drop. The Steps menu supports replay, and Undo reverses an action. Progress saves locally for each parts list. Restart clears only that practice session. Cooling practice includes a clean-surface paste exercise and a separate factory-coating path.
+
+The 3D models teach the sequence and connector types. Hole counts, cable placement, headers, port shapes and firmware readings are representative. Use the linked manufacturer instructions in **Manual** and your specific hardware documents when working on a real PC. The simulation does not verify real-world boot success or install software.
+
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci`, `npm run build`, then `npm test`. Serve the static `outputs/` folder with any web server, or open the HTML file directly.
 
 - `src/data.js` contains eight lessons. `src/catalog.js` and `src/extras.js` provide 152 selectable entries in 33 categories. Both NVMe slots share the same nine models.
 - `src/model.js` builds the interactive Three.js scene. `src/replica.js` generates the product views.
-- `src/main.js` manages navigation, quizzes, the builder and local persistence.
+- `src/procedure.js` defines the assembly sequence. `src/assembly.js` handles progression and interactions, and `src/workbench.js` handles 3D models, rotation and dragging.
+- `src/main.js` manages navigation, the field guide, the builder and local persistence.
 - Edit the HTML and CSS directly in `outputs/`. Rebuild the JavaScript after source changes.
 - `tests/lab.test.js` checks the original 388,800 combinations for constraint consistency and exercises the UI with jsdom.
 

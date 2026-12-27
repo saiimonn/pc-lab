@@ -1,5 +1,7 @@
+import { powerSupply, profile } from "./psu.js";
+import { finish, blade, pcbMaterial, ventMaterial } from "./finish.js";
 import { replica, disposeModel } from "./replica.js";
-import { resolve } from "./catalog";
+import { resolve, models } from "./catalog";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -9,6 +11,7 @@ export function computer(stage, choose) {
   stage.prepend(canvas);
   const scene = new T.Scene(),
     cam = new T.OrthographicCamera(-3, 3, 3, -3, 0.1, 90);
+  finish(scene, renderer, 0.32);
   scene.add(new T.HemisphereLight(0xffffff, 0xffe4bf, 1.65));
   for (const [x, y, z, p] of [
     [3, 6, 4, 2.3],
@@ -112,7 +115,7 @@ export function computer(stage, choose) {
       disc(i * 1.992, j * 1.99, 1.041, 0.019, 0.01, dark);
     }
   }
-  box(-0.23, 2.131, 0, 3.05, 0.015, 1.61, dark);
+  box(-0.23, 2.131, 0, 3.05, 0.015, 1.61, ventMaterial());
   for (let i = 0; i < 59; i++)
     box(-1.71 + i * 0.051, 2.143, 0, 0.016, 0.01, 1.6, gray);
   for (let i = 0; i < 3; i++)
@@ -132,17 +135,7 @@ export function computer(stage, choose) {
     disc(0, 0, 0.085, R * 0.96, 0.04, gray);
     for (let i = 0; i < 9; i++) {
       const a = (i * 2 * Math.PI) / 9;
-      const blade = mesh(
-        new T.SphereGeometry(1, 16, 10),
-        0x68665f,
-        Math.cos(a) * R * 0.51,
-        Math.sin(a) * R * 0.51,
-        0.127,
-        0,
-        0,
-        a + 0.5,
-      );
-      blade.scale.set(0.42 * R, 0.164 * R, 0.048);
+      mesh(blade(R, a), 0x595b5f, 0, 0, 0.13);
     }
     ring(0, 0, 0.153, 0.89 * R, 0.036, 0x943d22);
     ring(0, 0, 0.18, 0.89 * R, 0.019, mint);
@@ -170,15 +163,8 @@ export function computer(stage, choose) {
   box(1, -1.57, 0.94, 1.89, 0.91, 0.11, black);
   for (let i = 0; i < 26; i++)
     box(0.38 + i * 0.052, -1.565, 1, 0.024, 0.53, 0.015, dark);
-  part = 5;
-  box(-0.94, -1.56, 0.12, 1.94, 0.89, 1.74, dark, 0.035);
-  box(-0.94, -1.56, 0.992, 1.59, 0.54, 0.016, black);
-  print("RM650", -0.94, -1.56, 1.007, 1.16, 0.245);
-  for (let i of [-1, 1])
-    for (let j of [-1, 1])
-      disc(-0.94 + i * 0.87, -1.56 + j * 0.336, 1, 0.024, 0.02, silver);
   part = 1;
-  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, 0x30322a);
+  box(-0.5, 0.395, -0.68, 2.72, 2.76, 0.09, pcbMaterial());
   for (let i = 0; i < 26; i++) {
     let x = -1.73 + i * 0.097;
     box(x, 0.38, -0.628, 0.009, 2.62, 0.01, gray);
@@ -224,6 +210,31 @@ export function computer(stage, choose) {
       ],
       0.019,
       i % 2 ? dark : gray,
+    );
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 12; i++)
+      box(
+        0.76 + sign * 0.035,
+        0.68 + i * 0.062,
+        -0.542,
+        0.043,
+        0.045,
+        0.13,
+        dark,
+      );
+  }
+  disc(0.06, -0.6, -0.6, 0.165, 0.06, dark);
+  disc(0.06, -0.6, -0.556, 0.14, 0.04, silver);
+  ring(0.06, -0.6, -0.53, 0.126, 0.009, light);
+  for (let i = 0; i < 8; i++)
+    box(
+      -1.73 + i * 0.103,
+      -0.924,
+      -0.54,
+      0.072,
+      0.062,
+      0.075,
+      i % 2 ? silver : black,
     );
   part = 0;
   box(-0.73, 0.913, -0.526, 0.996, 0.959, 0.146, dark);
@@ -299,6 +310,20 @@ export function computer(stage, choose) {
     for (const [mat, geos] of batches)
       group.add(new T.Mesh(mergeGeometries(geos), mat));
   }
+  function fitSupply(p) {
+    const bay = groups[5];
+    if (bay.userData.model === p) return;
+    disposeModel(bay);
+    bay.clear();
+    bay.userData.model = p;
+    if (!p) return;
+    const obj = powerSupply(p);
+    obj.rotation.y = -Math.PI / 2;
+    obj.position.set(-0.95, -1.56, 0.07);
+    obj.scale.set(0.00424, 0.00332, 1.82 / (profile(p).depth + 62));
+    bay.add(obj);
+  }
+  fitSupply(models[5][0]);
   const anchors = [
     [-0.93, 1.08, -0.19],
     [-1.54, 0.48, -0.25],
@@ -491,7 +516,8 @@ export function computer(stage, choose) {
         ...addons.values(),
       ])[0];
       if (hit) {
-        const id = hit.object.parent;
+        let id = hit.object;
+        while (id.parent !== scene) id = id.parent;
         choose(
           groups.includes(id)
             ? groups.indexOf(id)
@@ -531,6 +557,7 @@ export function computer(stage, choose) {
       active = building ? 0 : index;
       installed = resolve(parts);
       syncHardware();
+      fitSupply(installed[5]);
       if (building) isolated = false;
       stage.dataset.mode = isolated ? "solo" : spread ? "spread" : "assembled";
       groups[3].scale.x = (installed[3]?.length || 227.2) / 285;
@@ -538,7 +565,7 @@ export function computer(stage, choose) {
       groups[6].scale.x = installed[6]?.size === "mATX" ? 0.94 : 1;
       groups[2].scale.z = installed[2]?.ddr === 4 ? 1.14 : 1;
       groups[7].scale.z = (installed[7]?.height || 158) / 158;
-      for (let i of [0, 3, 4, 5])
+      for (let i of [0, 3, 4])
         for (let obj of groups[i].children)
           if (obj.material.map) {
             const el = obj.material.map.image,
@@ -553,11 +580,9 @@ export function computer(stage, choose) {
                     : "GEFORCE RTX"
                 : i === 4
                   ? installed[4]?.name.split(" ")[0] || ""
-                  : i === 5
-                    ? installed[5]?.capacity + " W"
-                    : installed[0]?.socket.startsWith("AM")
-                      ? "RYZEN"
-                      : "CORE",
+                  : installed[0]?.socket.startsWith("AM")
+                    ? "RYZEN"
+                    : "CORE",
               256,
               78,
               502,

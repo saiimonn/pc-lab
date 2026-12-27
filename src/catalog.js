@@ -200,7 +200,8 @@ export function assess(ids, prices = {}) {
   const parts = resolve(ids);
   const [c, b, r, g, s, p, t, f] = parts;
   const errors = [];
-  const issue = (a, b, message) => errors.push({ a, b, message });
+  const issue = (a, b, message, advisory = false) =>
+    errors.push({ a, b, message, advisory });
   const cost = parts.reduce(
     (sum, v) => sum + (v ? (prices[v.name] ?? v.price) : 0),
     0,
@@ -227,18 +228,21 @@ export function assess(ids, prices = {}) {
         1,
         i,
         "Multiple PCIe cards may overlap. Check available lanes and slot spacing.",
+        true,
       );
   if (f?.rad && t?.name.includes("Mini") && r?.name.includes("RGB"))
     issue(
       7,
       2,
       "Check tall RGB memory against the top radiator before buying.",
+      true,
     );
   if (t?.name.includes("Q300L") && parts[11]?.detail.includes("triple"))
     issue(
       6,
       11,
       "Only two front fan positions. Split the kit across mounting locations.",
+      true,
     );
 
   const spare = load && p ? p.capacity - load : null;
