@@ -1,11 +1,9 @@
 import { assess, starter } from "./catalog";
-import { phases, procedure, mountingPoints } from "./procedure";
-import { diagram, toolIcon } from "./bench-art";
+import { phases, procedure } from "./procedure";
+import { workbench } from "./workbench";
 
 const pad = (n) => String(n).padStart(2, "0");
 const $ = (s) => document.querySelector(s);
-const hasChoice = (s) => s.correct != null;
-const required = (s) => (hasChoice(s) ? 1 : s.targets.length);
 const button = (id, label, cls = "", disabled = false) =>
   `<button id="${id}" class="${cls}" ${disabled ? "disabled" : ""}>${label}</button>`;
 const listen = (id, fn) => {
@@ -55,7 +53,9 @@ export function assembly(ids, modal, goBuilder) {
   const host = $("#workshop"),
     dialog = $("dialog");
   const selected = assess(ids);
-  let sample = false;
+  let sample = false,
+    release;
+  const view = { pitch: 0.22, yaw: -0.3 };
   const advisories = selected.errors.filter((e) => e.advisory);
   const problems = selected.errors
     .filter((e) => !e.advisory)
@@ -71,17 +71,51 @@ export function assembly(ids, modal, goBuilder) {
       sample = true;
       begin(starter);
     });
-    return;
-  }
-  begin(ids);
+  } else begin(ids);
+  return () => release?.();
   function begin(config) {
-    const { parts } = assess(config),
-      spots = mountingPoints(parts[1]);
-    const key = "pcLab.assembly.v1." + config.map((n) => n ?? "-").join(".");
+    const { parts } = assess(config);
+    const suffix = config.map((n) => n ?? "-").join(".");
+    const key = "pcLab.assembly.v2." + suffix;
     const fresh = () => ({ pos: 0, hits: [], factory: false });
     let state = fresh();
     try {
-      state = JSON.parse(localStorage.getItem(key)) || state;
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved) state = saved;
+      else {
+        // The first workbench saved offsets, including the now-retired prompts.
+        const old = JSON.parse(
+          localStorage.getItem("pcLab.assembly.v1." + suffix),
+        );
+        if (Number.isInteger(old?.pos) && old.pos >= 0) {
+          state.factory = !!old.factory;
+          const plan = procedure(parts, state.factory);
+          let offset = 2,
+            airflow = false;
+          for (const st of plan) {
+            if (
+              st.id === "psu" ||
+              st.id === "display" ||
+              (st.id === "sink" && state.factory)
+            )
+              offset++;
+            if (!airflow && /^(fanFit|hub|case)/.test(st.id)) {
+              offset++;
+              airflow = true;
+            }
+            if (
+              st.phase === 5 &&
+              plan.find((x) => x.phase === 5) === st &&
+              !parts[6].name.includes("Q300L")
+            )
+              offset++;
+            if (st.id === "os") offset += 2;
+            if (offset >= old.pos) break;
+            if (!st.id.startsWith("fanFit") && st.id !== "refit") offset++;
+            state.pos++;
+          }
+        }
+      }
     } catch {}
     const plan = () => procedure(parts, state.factory);
     let steps = plan();
@@ -89,14 +123,10 @@ export function assembly(ids, modal, goBuilder) {
       !Number.isInteger(state.pos) ||
       state.pos < 0 ||
       state.pos > steps.length ||
+      typeof state.factory !== "boolean" ||
       !Array.isArray(state.hits) ||
-      state.hits.some(
-        (h, i) =>
-          !Number.isInteger(h) ||
-          !steps[state.pos]?.targets[h] ||
-          state.hits.indexOf(h) !== i ||
-          (hasChoice(steps[state.pos]) && steps[state.pos].correct !== h),
-      )
+      state.hits.length >= (steps[state.pos]?.targets.length ?? 1) ||
+      state.hits.some((h, i) => h !== i)
     ) {
       state = fresh();
       steps = plan();
@@ -109,7 +139,7 @@ export function assembly(ids, modal, goBuilder) {
     function reset() {
       modal(
         "Restart assembly?",
-        `<p>Clear practice progress for this configuration? The parts list, prices and quizzes stay unchanged.</p>${button("confirmRestart", "Restart from step 1", "primary")}`,
+        `<p>Clear practice progress for this configuration? Your parts list and prices stay unchanged.</p>${button("confirmRestart", "Restart from step 1", "primary")}`,
       );
       listen("confirmRestart", () => {
         dialog.close();
@@ -132,17 +162,17 @@ export function assembly(ids, modal, goBuilder) {
     function instructions() {
       modal(
         "Assembly manual",
-        `<p>Practice with a simplified layout. Drag the item to a target or tap a target directly. You can also use Tab and Enter. Turn every screw, then advance. Undo reverses one action.</p>
+        `<p>Drag the marked 3D model onto the orange ring. Each successful drop saves your work and advances automatically. Drag elsewhere to turn the view. Undo reverses one move.</p><p>Keyboard users can Tab to the model, move it with arrow keys, then press Enter to release. Hold Shift for finer control. Escape returns the model.</p>
  <p>Use the exact manuals for a real build. Mounts, sockets, pin locations, cables, paste and screw counts differ. Switch off and unplug before working inside the case. Never open a PSU.</p>${links.map(([name, url]) => `<a class="item" href="${url}" target="_blank" rel="noopener noreferrer">${name} ↗</a>`).join("")}`,
       );
     }
     function draw(focus = false) {
+      release?.();
       remember();
       const s = steps[state.pos],
-        finished = !s;
-      const hits = state.hits,
-        ready = finished || hits.length === required(s);
-      const completed = state.pos + Number(ready && !finished);
+        finished = !s,
+        hits = state.hits,
+        completed = state.pos;
       const seen = new Set(steps.slice(0, completed).map((st) => st.id));
       const has = (id) => seen.has(id);
       const counter = `${completed} / ${steps.length}`;
@@ -159,7 +189,7 @@ export function assembly(ids, modal, goBuilder) {
         })
         .join("");
       const heading = `<div class="benchHead"><button id="contents">${sample ? "Starter PC" : "Steps"} · ${counter} ☰</button><div>${button("manual", "Manual ↗")}${button("restart", "Restart")}</div></div><div class="meter"><b style="width:${(100 * completed) / steps.length}%"></b></div>`;
-      const bench = `<div id="drawing">${diagram(s || { scene: "case" }, has, parts, spots, ready)}</div>`;
+      const bench = '<div id="drawing"></div>';
       if (finished) {
         host.innerHTML = `<section class="workCopy">${heading}<div class="workText"><div class="kicker"><b></b>POST passed · simulation</div><h1>Ready to run</h1><p>${parts[0].name} · ${parts[2].gb} GB RAM · ${parts[3].name}</p><p>All ${steps.length} steps completed. After installing the OS on a real PC, install official drivers and updates, then check temperatures and stability.</p><div class="actions">${button("returnBuild", "View build →", "primary")}${button("again", "Practice again")}</div></div></section><div class="bench">${bench}</div>`;
         if (sample) $("#returnBuild").textContent = "Back to my build →";
@@ -170,171 +200,61 @@ export function assembly(ids, modal, goBuilder) {
           s.id === "input"
             ? [parts[24]?.name, parts[25]?.name].filter(Boolean).join(" · ")
             : parts[s.index]?.name;
+        const mark = s.targets[hits.length][2];
         const prompt =
-          s.mode === "pick"
-            ? "Select the best answer."
-            : s.mode === "plug"
-              ? "Drag the plug or tap the matching port."
-              : s.mode === "driver"
-                ? "Tap each screw or drag the driver to it."
-                : s.mode === "paste"
-                  ? "Drag the syringe or tap the paste marks."
-                  : s.mode === "tap"
-                    ? "Tap the marked points in order."
-                    : "Drag the part or tap a marked point.";
-        const msg = ready
-          ? "Step complete."
-          : s.mode === "tap"
-            ? prompt + " " + s.targets[hits.length][2] + "."
-            : prompt;
+          s.mode === "driver"
+            ? "Drag the screwdriver to the marked screw."
+            : s.mode === "paste"
+              ? "Drag the syringe to the marked spot."
+              : s.mode === "slide" && !(s.id === "mains" && !hits.length)
+                ? "Slide the highlighted piece to the ring."
+                : `Drag the ${s.tool.toLowerCase()} to the ring.`;
         host.innerHTML = `<section class="workCopy">${heading}<div class="workText">
  <div class="kicker"><b></b>${phases[s.phase]} / Step ${pad(state.pos + 1)}</div>
  <h1>${s.title}</h1>${item ? `<strong class="benchItem">${item}</strong>` : ""}
- <p>${s.text}</p>${s.id === "safe" && !sample && advisories.length ? `<small>${advisories.map((a) => a.message).join(" ")}</small>` : ""}
- <div class="toolRow">${s.mode === "pick" || s.mode === "tap" ? "" : `<button id="held" aria-label="${s.tool}" ${ready ? "disabled" : ""}>${toolIcon(s.mode)}${s.tool}</button>`}<span id="message" role="status">${msg}</span></div>
- ${s.id === "film" && ready ? `<div class="pasteOptions"><strong>Practice surface</strong><label><input type="radio" name="surface" id="clean" ${state.factory ? "" : "checked"}> Clean surfaces · apply fresh paste</label><label><input type="radio" name="surface" id="coated" ${state.factory ? "checked" : ""}> Factory paste · skip application</label><small>${parts[7].name.includes("redux") || parts[7].name.includes("Kraken") ? "This cooler normally ships with paste. Choose clean surfaces to practice a reinstallation." : "Inspect the base and use the path that matches your cooler."}</small></div>` : ""}
- <div class="workActions">${button("undoAction", "↶ Undo", "", !hits.length && state.pos === 0)}${button("hint", "Hint", "", ready)}${button("advance", state.pos === steps.length - 1 ? "Finish →" : "Next step →", "primary", !ready)}</div>
- </div></section><div class="bench"><div class="benchLabel">${s.mode === "pick" ? "Check your understanding" : "Interactive diagram"} <span>${hits.length} / ${required(s)}</span></div>${bench}<small>Practice layout · Follow your exact hardware manuals</small></div>`;
-        const drawing = $("#drawing");
-        const targets = s.targets.map(([x, y, label], i) => {
-          const used = hits.includes(i),
-            choice = hasChoice(s);
-          if (["board", "ram"].includes(s.scene)) {
-            x = x * 1.45 - 70;
-            y = y * 1.45 - 44;
-          }
-          const el = document.createElement("button");
-          el.className = "target " + s.mode + (used ? " hit" : "");
-          el.style.left = x / 6.2 + "%";
-          el.style.top = y / 5.2 + "%";
-          el.ariaLabel = label || s.tool + " " + (i + 1);
-          el.title = el.ariaLabel;
-          el.disabled = used || ready;
-          el.textContent = choice
-            ? s.mode === "plug"
-              ? used
-                ? "✓"
-                : ""
-              : label
-            : used
-              ? s.mode === "driver"
-                ? "+"
-                : s.mode === "paste"
-                  ? ""
-                  : "✓"
-              : s.mode === "driver"
-                ? "＋"
-                : s.mode === "tap"
-                  ? i + 1
-                  : "↓";
-          if (s.mode === "paste" && used && x !== 310)
-            el.classList.add("smallDot");
-          if (["open", "close", "screws", "gpuLock"].includes(s.id) && ready)
-            el.hidden = true;
-          el.onclick = () => act(i);
-          drawing.append(el);
-          return el;
-        });
-        function feedback(text) {
-          $("#message").textContent = text;
-          $("#message").classList.add("alert");
-        }
-        function act(i) {
-          if (hits.includes(i) || ready) return;
-          if (hasChoice(s) && i !== s.correct) {
-            targets[i].classList.add("wrong");
-            feedback(s.tip);
-            return;
-          }
-          if (
-            (s.mode === "tap" || s.id === "tension" || s.id === "screws") &&
-            i !== hits.length
-          ) {
-            feedback(
-              "Use the highlighted order. " +
-                (s.targets[hits.length][2] ||
-                  "Work across opposite positions."),
-            );
-            targets[hits.length].classList.add("show");
-            return;
-          }
-          hits.push(i);
-          draw(true);
-        }
-        const next = () =>
-          targets[
-            s.correct ?? s.targets.findIndex((_, i) => !hits.includes(i))
-          ];
-        if (!ready && !hasChoice(s)) next()?.classList.add("show");
-        listen("hint", () => {
-          next()?.classList.add("show");
-          feedback(
-            s.tip ||
-              s.targets[hits.length]?.[2] ||
-              "Use the highlighted point.",
-          );
-        });
+ <p>${s.text}</p>${s.id === "open" && !sample && advisories.length ? `<small>${advisories.map((a) => a.message).join(" ")}</small>` : ""}
+ <div class="toolRow"><span id="message" role="status">${prompt} ${mark ? `<b>${mark}</b>` : ""}</span></div>
+ ${s.id === "film" ? `<div class="pasteOptions"><strong>Practice surface</strong><label><input type="radio" name="surface" id="clean" ${state.factory ? "" : "checked"}> Clean surfaces · apply fresh paste</label><label><input type="radio" name="surface" id="coated" ${state.factory ? "checked" : ""}> Factory paste · skip application</label><small>${parts[7].name.includes("redux") || parts[7].name.includes("Kraken") ? "This cooler normally ships with paste. Choose clean surfaces to practice a reinstallation." : "Inspect the base and use the path that matches your cooler."}</small></div>` : ""}
+ <div class="workActions">${button("undoAction", "↶ Undo", "", !hits.length && !state.pos)}<small>Drag empty space to rotate</small></div>
+ </div></section><div class="bench"><div class="benchLabel">${s.tool} <span>Move ${hits.length + 1} / ${s.targets.length}</span></div>${bench}<small>Practice layout · Follow your hardware manuals</small></div>`;
         listen("undoAction", () => {
-          if (hits.length) {
-            hits.pop();
-            draw();
-          } else jump(state.pos - 1);
-        });
-        listen("advance", () => {
-          if (ready) jump(state.pos + 1);
+          if (hits.length) hits.pop();
+          else if (state.pos > 0) {
+            state.pos--;
+            state.hits = steps[state.pos].targets.slice(0, -1).map((_, i) => i);
+          }
+          draw();
         });
         for (const id of ["clean", "coated"])
           if ($("#" + id))
             $("#" + id).onchange = () => {
               state.factory = id === "coated";
               steps = plan();
-              remember();
+              draw();
             };
-        const held = $("#held");
-        if (held && !ready) {
-          held.onclick = () => {
-            if (!hasChoice(s)) next()?.focus({ preventScroll: true });
-          };
-          held.onpointerdown = (e) => {
-            if (e.button !== 0) return;
-            const ghost = held.cloneNode(true);
-            ghost.removeAttribute("id");
-            ghost.className = "carried";
-            ghost.setAttribute("aria-hidden", "true");
-            document.body.append(ghost);
-            held.setPointerCapture(e.pointerId);
-            function move(e) {
-              ghost.style.left = e.clientX + "px";
-              ghost.style.top = e.clientY + "px";
-            }
-            move(e);
-            held.onpointermove = move;
-            held.onlostpointercapture = () => {
-              ghost.remove();
-              held.onpointermove = null;
-            };
-            held.onpointerup = (e) => {
-              ghost.remove();
-              const n = targets.findIndex((t) => {
-                const b = t.getBoundingClientRect();
-                return (
-                  e.clientX >= b.left - 4 &&
-                  e.clientX <= b.right + 4 &&
-                  e.clientY >= b.top - 4 &&
-                  e.clientY <= b.bottom + 4
-                );
-              });
-              if (n >= 0) act(n);
-              else if (
-                !held.contains(document.elementFromPoint(e.clientX, e.clientY))
-              )
-                feedback("Drop on a marked point, or tap the point directly.");
-            };
-          };
-        }
-        if (focus)
-          (ready ? $("#advance") : next())?.focus({ preventScroll: true });
       }
+      release = workbench(
+        $("#drawing"),
+        s,
+        parts,
+        has,
+        hits,
+        (i, keyboard) => {
+          hits.push(i);
+          if (hits.length === s.targets.length) {
+            state.pos++;
+            state.hits = [];
+          }
+          draw(keyboard);
+        },
+        (text) => {
+          $("#message").textContent = text;
+          $("#message").classList.add("alert");
+        },
+        view,
+      );
+      if (focus)
+        ($(".grab") || $("#returnBuild"))?.focus({ preventScroll: true });
       host.insertAdjacentHTML(
         "beforeend",
         `<div class="timeline">${timeline}</div>`,

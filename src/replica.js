@@ -76,6 +76,7 @@ export function replica(i, p) {
     el.width = 768;
     el.height = 100;
     const ctx = el.getContext("2d");
+    if(!ctx)return;
     ctx.font = "bold 82px Arial";
     ctx.fillStyle = color;
     ctx.textAlign = "center";

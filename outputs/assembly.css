@@ -97,33 +97,12 @@
 #message.alert {
   color: var(--rust);
 }
-#held,
-.carried {
-  font: 13px Mono;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 6px 14px 6px 6px;
-  gap: 4px;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-#held svg,
-.carried svg {
-  flex: none;
-}
-.carried {
-  position: fixed;
-  transform: translate(-50%, -50%) rotate(-8deg);
-  z-index: 50;
-  pointer-events: none;
-  opacity: 0.83;
-}
 .workActions {
   margin-top: 24px;
 }
-.workActions .primary {
-  margin-left: auto;
+.workActions small {
+  font: 12px Mono;
+  color: #645e54;
 }
 #workshop button:disabled,
 dialog button:disabled {
@@ -133,9 +112,6 @@ dialog button:disabled {
 #workshop .primary:disabled {
   background: #655f53;
   color: white;
-}
-#workshop .target:disabled {
-  opacity: 1;
 }
 .bench {
   position: relative;
@@ -168,109 +144,80 @@ dialog button:disabled {
 }
 #drawing {
   position: relative;
-  width: min(100%, 76vh);
-  aspect-ratio: 620/520;
+  width: min(100%, 72vh);
+  aspect-ratio: 720/680;
   flex: none;
   user-select: none;
+  touch-action: none;
   container-type: inline-size;
+  cursor: grab;
 }
-.diagram {
+#drawing:active {
+  cursor: grabbing;
+}
+#drawing canvas,
+#drawing svg {
   width: 100%;
   height: 100%;
   display: block;
-  filter: drop-shadow(0 13px 11px #412e162b);
+  filter: drop-shadow(0 10px 7px #412e1626);
+  pointer-events: none;
+  background: transparent !important;
 }
-.target {
+.grab,
+.dropZone {
   position: absolute;
   transform: translate(-50%, -50%);
-  background: #302c25d9;
-  border-radius: 50%;
-  border: 2px solid var(--accent);
-  color: white;
-  box-shadow: 0 0 0 3px #ff602838;
-  min-width: 0;
-  width: clamp(28px, 6.8cqw, 55px);
+  pointer-events: none;
+  width: clamp(28px, 7cqw, 52px);
   aspect-ratio: 1;
-  line-height: 1;
-  font-size: clamp(16px, 3cqw, 28px);
+  border-radius: 50%;
 }
-.target.show,
-.target:hover,
-.target:focus-visible {
-  background: var(--accent);
-  color: var(--ink);
-  border-color: white;
-  box-shadow: 0 0 0 6px #ff60284a;
+.grab {
+  border: 1px dashed #fff;
+  box-shadow: 0 0 0 1px #28201877;
+  background: #fff1;
 }
-.target.show {
-  animation: mark 1.9s infinite ease-in-out;
-}
-.target:focus-visible {
-  outline: 3px solid #0196d7;
+.grab:focus-visible {
+  outline: 3px solid #009be6;
   outline-offset: 3px;
 }
-.target.hit {
-  border-color: #88e9bc;
-  color: white;
-  background: #1a6452;
-  box-shadow: none;
-}
-.target.hit.driver {
-  background: #a7a59f;
-  color: var(--ink);
-  border: 2px solid #3c3c38;
-  width: 4.1cqw;
-  animation: turnScrew 0.38s ease-out;
-}
-.target.hit.paste {
-  background: radial-gradient(
-    ellipse at 35% 25%,
-    #d9d9d6,
-    #828386 58%,
-    #515357
-  );
-  box-shadow: 1px 2px 5px #14131044;
-  border: 0;
-  width: 6cqw;
-  animation: dab 0.3s ease-out;
-}
-.target.hit.smallDot {
-  width: 3.1cqw;
-}
-.target.pick,
-.target.plug {
-  border-radius: 3px;
-  aspect-ratio: auto;
-  width: 26%;
-  min-height: 48px;
-  padding: 8px 4px;
-  font-size: clamp(13px, 2.7cqw, 21px);
-  line-height: 1.2;
+.grab:after,
+.dropZone[data-label]:after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 4px);
+  transform: translateX(-50%);
   background: var(--ink);
+  color: white;
+  padding: 3px 7px;
+  font: clamp(10px, 2cqw, 14px) Mono;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-.target.plug {
-  height: 15%;
-  min-height: 0;
-  background: transparent;
-  border-style: dashed;
+.holding .grab {
+  opacity: 0;
 }
-.target.plug.hit {
-  background: #214c3a99;
+.dropZone {
+  border: 3px solid var(--accent);
+  box-shadow:
+    0 0 0 2px white,
+    inset 0 0 0 1px white;
+  background: #ff60231c;
+  animation: mark 1.8s infinite ease-in-out;
 }
-.target.pick.show,
-.target.pick:hover,
-.target.pick:focus-visible,
-.target.pick.hit {
+.dropZone[data-label]:after {
+  top: auto;
+  bottom: calc(100% + 10px);
   background: var(--accent);
   color: var(--ink);
 }
-.target.wrong {
-  border: 3px solid #dc3824;
-  color: white;
-  background: #962c1eb0;
-}
-.target.plug.show {
-  outline: 4px solid #f58941;
+.dropZone.fit {
+  border-color: #59edab;
+  animation: none;
+  background: #09765055;
 }
 .timeline {
   grid-column: 1/-1;
@@ -321,27 +268,9 @@ dialog button:disabled {
     box-shadow: 0 0 0 10px #ff602821;
   }
 }
-@keyframes turnScrew {
-  from {
-    transform: translate(-50%, -50%) rotate(-270deg);
-  }
-}
-@keyframes dab {
-  from {
-    transform: translate(-50%, -50%) scale(0.25);
-  }
-}
-@keyframes spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
-.spinning {
-  animation: spin 2s infinite linear;
-}
 @media (min-width: 801px) and (max-height: 790px) {
   #drawing {
-    width: min(98%, 68vh);
+    width: min(98%, 61vh);
   }
   .workText {
     padding: 18px 0;
@@ -456,15 +385,6 @@ dialog button:disabled {
   }
   #message {
     font-size: 13px;
-  }
-  #held {
-    font-size: 11px;
-    padding: 6px;
-    min-height: 45px;
-  }
-  #held svg {
-    width: 44px;
-    height: 30px;
   }
   .pasteOptions {
     order: 9;

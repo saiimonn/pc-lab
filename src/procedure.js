@@ -1,4 +1,4 @@
-// Coordinates refer to the training diagrams, never to a vendor pinout.
+// Coordinates refer to the practice models, never to a vendor pinout.
 export const phases = [
   "Prepare",
   "Mainboard",
@@ -44,60 +44,17 @@ export function procedure(parts, factory = false) {
   ) {
     steps.push({ phase, id, title, text, tool, targets, mode, scene, index });
   }
-  function pick(id, title, text, choices, correct, tip, index) {
-    const targets = choices.map((label, i) => [130 + 180 * i, 342, label]);
-    step(id, title, text, "Choose one", targets, "pick", "choice", index);
-    Object.assign(steps.at(-1), { correct, tip });
-  }
-  function plug(id, title, text, tool, port, others, index) {
-    const correct = steps.length % 3,
-      ports = others.slice();
-    ports.splice(correct, 0, port);
-    step(
-      id,
-      title,
-      text,
-      tool,
-      ports.map((label, i) => [120 + 190 * i, 337, label]),
-      "plug",
-      "ports",
-      index,
-    );
-    Object.assign(steps.at(-1), {
-      correct,
-      tip: `Follow the connector key and label. Look for ${port}. Never force a plug.`,
-    });
+  function plug(id, title, text, tool, port, index) {
+    step(id, title, text, tool, [[310, 240, port]], "plug", "ports", index);
   }
   const driver = (id, title, text, targets, scene = "case", index) =>
     step(id, title, text, "Phillips driver", targets, "driver", scene, index);
   const prep =
-    "Check your exact manuals for mounting holes, connector locations and screw sizes. The diagrams show a practice layout.";
-  step(
-    "safe",
-    "Cut the power",
-    "Work on a clean, dry desk away from carpet. Set the power supply switch to O and disconnect mains power before touching internal parts. Never open the power supply.",
-    "Switch off",
-    [
-      [417, 238, "Switch to O"],
-      [227, 235, "Unplug the cord"],
-    ],
-    "tap",
-    "power",
-    5,
-  );
-  pick(
-    "desk",
-    "Set up the bench",
-    "Gather a Phillips screwdriver, screw tray, manuals and static protection. Discharge static and hold boards by the edges. Where should the bare motherboard rest?",
-    ["Carpet", "Board box", "Metal tray"],
-    1,
-    "Use the clean cardboard motherboard box. Avoid conductive surfaces.",
-    1,
-  );
+    "Check your exact manuals for mounting holes, connector locations and screw sizes. The workbench uses a practice layout.";
   driver(
     "open",
     "Open the case",
-    "Support the panel while loosening the two practice fasteners. Remove both side panels and set glass on a soft, flat surface. Check your case for clips or latches.",
+    "Start with the PSU switched off and unplugged. Use a clean, static-safe workspace. Support the panel and bring the screwdriver to each fastener.",
     [
       [83, 54],
       [83, 459],
@@ -108,10 +65,10 @@ export function procedure(parts, factory = false) {
   step(
     "panel",
     "Lift the panel",
-    "Lift the side panel clear. Remove the accessory box and sort the case, board and drive screws by thread.",
+    "Slide the panel clear and rest it on a padded surface. Remove the accessory box and sort the case, board and drive screws by thread.",
     "Lift off",
     [[316, 252, "Lift panel"]],
-    "tap",
+    "slide",
     "case",
     6,
   );
@@ -125,33 +82,35 @@ export function procedure(parts, factory = false) {
     "case",
     1,
   );
-  pick(
+  step(
     "shield",
-    "Check rear I/O",
-    "Look at the ports on the rear of the board. When should a separate I/O shield snap into the case? Skip this physical step if the shield is integrated.",
-    ["After boot", "After GPU", "Before board"],
-    2,
-    "A loose shield clips into the opening from inside the case before the board goes in.",
+    "Fit rear I/O",
+    "Align the rear ports with the opening. For a separate shield, seat it before mounting the board. An integrated shield travels with the motherboard.",
+    "I/O shield",
+    [[103, 151, "Rear opening"]],
+    "place",
+    "case",
     1,
   );
   phase = 1;
   if (contactFrame)
-    pick(
+    step(
       "backplate",
       "Support the socket",
-      "The Liquid Freezer III uses a contact frame on LGA1700. Before opening the socket, what should support the socket backplate?",
-      ["Fan blades", "Flat padding", "Power cord"],
-      1,
-      "Lay the board flat with the backplate supported as shown in the ARCTIC guide.",
+      "Support the socket backplate on flat padding before fitting the ARCTIC contact frame.",
+      "Support pad",
+      [[310, 246, "Socket"]],
+      "place",
+      "cpu",
       7,
     );
   step(
     "lever",
     "Open the socket",
-    `With the board on its box, release the ${board.socket} lever. ${am4 ? "Raise it fully. The processor has delicate underside pins." : "Lift the load plate as shown in the board manual. Keep fingers away from the socket contacts."}`,
+    `Rest the board on its box, then release the ${board.socket} lever. ${am4 ? "Raise it fully. The processor has delicate underside pins." : "Lift the load plate as shown in the board manual. Keep fingers away from the socket contacts."}`,
     "Release latch",
     [[433, 238, "Lift lever"]],
-    "tap",
+    "slide",
     "cpu",
     0,
   );
@@ -198,7 +157,7 @@ export function procedure(parts, factory = false) {
         : "Close the load plate and secure the lever under its catch. Follow the socket instructions for the protective cap and keep it for service.",
       "Lock lever",
       [[433, 238, "Latch socket"]],
-      "tap",
+      "slide",
       "cpu",
       0,
     );
@@ -233,7 +192,7 @@ export function procedure(parts, factory = false) {
       [330, 103, "A2"],
       [368, 103, "B2"],
     ],
-    "tap",
+    "slide",
     "ram",
     2,
   );
@@ -266,15 +225,7 @@ export function procedure(parts, factory = false) {
       7,
     );
   phase = 2;
-  pick(
-    "leads",
-    "Choose PSU cables",
-    "Which modular cable set should you use for this power supply? A matching plug shape alone does not confirm the PSU pinout.",
-    ["Same shape", "Any brand", "Approved set"],
-    2,
-    "Use the bundled cables or cables explicitly approved for this exact PSU model.",
-    5,
-  );
+
   step(
     "psu",
     "Slide in the PSU",
@@ -347,7 +298,6 @@ export function procedure(parts, factory = false) {
         "Connect the narrow, L-shaped data cable from the drive to an enabled motherboard SATA port.",
         "SATA data",
         "SATA",
-        ["USB 2.0", "SYS_FAN"],
         i,
       );
       plug(
@@ -356,7 +306,6 @@ export function procedure(parts, factory = false) {
         "Connect the wider keyed power socket to the PSU peripheral harness.",
         "Drive power",
         "SATA power",
-        ["PCIe", "EPS"],
         i,
       );
     }
@@ -407,22 +356,11 @@ export function procedure(parts, factory = false) {
     "Remove any plastic film or protective cover from the cooler base. Check for a factory coating before touching the paste syringe. Never add fresh paste over existing paste.",
     "Remove cover",
     [[310, 238, "Uncover base"]],
-    "tap",
+    "slide",
     "cpu",
     7,
   );
-  if (factory)
-    step(
-      "coating",
-      "Use factory paste",
-      "The cold plate is already coated. Keep it clean and untouched. Skip extra paste and align the cooler.",
-      "Inspect coating",
-      [[310, 238, "Coating intact"]],
-      "tap",
-      "cpu",
-      7,
-    );
-  else {
+  if (!factory) {
     const five =
       parts[14]?.name.includes("NT-H2") ||
       (!parts[14] && cooler.name.startsWith("Noctua"));
@@ -485,7 +423,6 @@ export function procedure(parts, factory = false) {
         : "Connect the CPU cooler fan to the monitored CPU fan header. For twin fans, use the supplied splitter within the header rating.",
     "CPU cooling",
     "CPU_FAN",
-    ["SYS_FAN", "RGB 12V"],
     7,
   );
   if (kraken) {
@@ -495,7 +432,6 @@ export function procedure(parts, factory = false) {
       "Connect the Kraken breakout cable to a PSU SATA power lead.",
       "Pump power",
       "SATA power",
-      ["EPS", "HD_AUDIO"],
       7,
     );
     plug(
@@ -504,22 +440,23 @@ export function procedure(parts, factory = false) {
       "Align the keyed internal USB connector for pump control.",
       "Pump USB",
       "USB 2.0",
-      ["USB 3.x", "F_PANEL"],
       7,
     );
   }
-  pick(
-    "airflow",
-    "Plan airflow",
-    "Identify the molded airflow arrows. For this front-to-back layout, which way should the rear fan move air?",
-    ["Outward", "Inward", "At the GPU"],
-    0,
-    "Use the rear fan as exhaust and draw cool air in at the front.",
-    6,
-  );
+
   if (parts[11]) {
     const n = parts[11].detail.includes("triple") ? 3 : 1;
-    for (let j = 0; j < n; j++)
+    for (let j = 0; j < n; j++) {
+      step(
+        "fanFit" + j,
+        "Position fan " + (j + 1),
+        "Orient the airflow arrows before sliding the fan into the mount. Use front intake and rear exhaust for this exercise.",
+        "Case fan",
+        [[310, 246, "Fan frame"]],
+        "place",
+        "fan",
+        11,
+      );
       driver(
         "fans" + j,
         `Mount fan ${j + 1}`,
@@ -533,6 +470,7 @@ export function procedure(parts, factory = false) {
         "fan",
         11,
       );
+    }
   }
   if (parts[12]) {
     step(
@@ -551,7 +489,6 @@ export function procedure(parts, factory = false) {
       "Connect the powered fan controller to the PSU peripheral lead.",
       "Hub power",
       "SATA power",
-      ["F_PANEL", "PCIe"],
       12,
     );
     const usb = parts[12].name.includes("Commander");
@@ -563,7 +500,6 @@ export function procedure(parts, factory = false) {
         : "Connect the speed-control cable to a system fan header. Use the marked speed-sensing port for the first fan.",
       usb ? "Hub USB" : "Hub PWM",
       usb ? "USB 2.0" : "SYS_FAN",
-      ["CPU_FAN", "HD_AUDIO"],
       12,
     );
   }
@@ -583,17 +519,15 @@ export function procedure(parts, factory = false) {
       "Follow the plastic guide on the fan plug. Use an available chassis header or a rated hub. Use a compatible splitter if needed. The practice case includes intake and exhaust fans.",
       side + " motor",
       parts[12] ? "Fan hub" : "SYS_FAN",
-      ["CPU_FAN", "ARGB 5V"],
       side.startsWith("Extra") ? 11 : 6,
     );
   if (parts[11]?.detail.includes("triple"))
-    pick(
+    plug(
       "rgbFans",
       "Wire fan lighting",
-      "The lighting lead is separate from motor power. Where should a proprietary lighting plug go?",
-      ["Matching hub", "CPU_FAN", "EPS"],
-      0,
-      "Use the compatible controller and its prescribed power and data cables.",
+      "Connect the lighting harness to its matching controller. Keep motor power separate.",
+      "RGB lead",
+      "RGB hub",
       11,
     );
   if (parts[13]) {
@@ -616,7 +550,6 @@ export function procedure(parts, factory = false) {
         : "Check the arrow and voltage. A 5 V addressable plug must never go on a 12 V RGB header.",
       "LED strip",
       node ? "Node PRO" : "ARGB 5V",
-      ["RGB 12V", "SYS_FAN"],
       13,
     );
   }
@@ -627,7 +560,6 @@ export function procedure(parts, factory = false) {
     "Use the CPU cable marked EPS or CPU. Join its 4+4 halves for the primary eight-pin socket. Check the manual for any additional CPU power sockets.",
     "EPS 4+4",
     "CPU_PWR",
-    ["PCIe 6+2", "ATX 24"],
     5,
   );
   plug(
@@ -636,7 +568,6 @@ export function procedure(parts, factory = false) {
     "Support the board and press the big 24-pin plug straight in until its latch engages. Check the PSU end too.",
     "Main power",
     "ATX 24",
-    ["CPU_PWR", "USB 3.x"],
     1,
   );
   for (const [key, lead, port] of [
@@ -655,9 +586,6 @@ export function procedure(parts, factory = false) {
         " Skip absent leads on a real case.",
       lead,
       port,
-      ["PWR_SW", "RESET", "PLED", "HDD_LED"]
-        .filter((n) => n !== port)
-        .slice(-2),
       6,
     );
   plug(
@@ -666,28 +594,17 @@ export function procedure(parts, factory = false) {
     "Find the keyed front audio header near the lower board edge. It may be labeled AAFP or JAUD1.",
     "HD AUDIO",
     "HD_AUDIO",
-    ["USB 2.0", "F_PANEL"],
     6,
   );
   plug(
     "usb",
     "Connect front USB",
-    "Match the wide front USB 3 cable to the shrouded internal USB header. Line up the blocked pin before inserting. Connect any separate USB 2 lead to its own keyed header.",
+    "Match the wide front USB 3 cable to the shrouded internal USB header. Line up the blocked pin before inserting. Connect any separate USB 2 lead to its own keyed header. For USB-C, check for a compatible internal Type-E header.",
     "USB 3 cable",
     "USB 3.x",
-    ["HD_AUDIO", "F_PANEL"],
     6,
   );
-  if (!tower.name.includes("Q300L"))
-    pick(
-      "typec",
-      "Check front USB-C",
-      "If your case has a front USB-C lead and no matching internal Type-E header is available, what should you do?",
-      ["Force USB 3", "Leave unused", "Use audio"],
-      1,
-      "Leave the cable safely tucked away or use an approved adapter.",
-      6,
-    );
+
   phase = 5;
   if (!gpu.integrated) {
     step(
@@ -699,7 +616,7 @@ export function procedure(parts, factory = false) {
         [99, 277, "Slot covers"],
         [365, 264, "PCIe latch"],
       ],
-      "tap",
+      "slide",
       "case",
       3,
     );
@@ -745,7 +662,6 @@ export function procedure(parts, factory = false) {
           : "Use a PCIe 6+2 lead for each eight-pin input. Follow the PSU and GPU manuals for separate cable requirements. Never use an EPS cable.",
         pin16 ? "GPU 16-pin" : "PCIe lead " + (j + 1),
         pin16 ? "16-pin GPU" : "PCIe 6+2",
-        ["CPU_PWR", "ATX 24"],
         3,
       );
   }
@@ -776,7 +692,6 @@ export function procedure(parts, factory = false) {
           "Connect the Wi-Fi card’s Bluetooth lead to an available internal USB header. Attach antennas to the rear after closing the case.",
           "Bluetooth",
           "USB 2.0",
-          ["HD_AUDIO", "F_PANEL"],
           16,
         );
     }
@@ -795,15 +710,7 @@ export function procedure(parts, factory = false) {
     6,
   );
   phase = 6;
-  pick(
-    "check",
-    "Inspect before power",
-    "Check the CPU cooler, memory latches, ATX and EPS plugs, GPU power and fan clearance. A screw is loose inside the case. What next?",
-    ["Shake case", "Power up", "Retrieve it"],
-    2,
-    "Keep AC disconnected. Remove loose metal and check the board for stray standoffs.",
-    6,
-  );
+
   plug(
     "display",
     "Connect the display",
@@ -813,7 +720,6 @@ export function procedure(parts, factory = false) {
         : "Use the outputs on the discrete card for this build."),
     "Display",
     gpu.integrated ? "Board video" : "GPU video",
-    [gpu.integrated ? "GPU video" : "Board video", "USB 2.0"],
     parts[23] ? 23 : 3,
   );
   step(
@@ -830,13 +736,14 @@ export function procedure(parts, factory = false) {
     24,
   );
   if (parts[31])
-    pick(
+    step(
       "ups",
-      "Check backup power",
-      "Compare total wall draw, including the display, to the UPS watt and VA limits. Which figure alone guarantees the UPS can handle this PC?",
-      ["PSU rating", "VA rating", "Neither"],
-      2,
-      "Check both limits using actual connected load and the UPS manual.",
+      "Set up backup power",
+      "Check wall load against both the UPS watt and VA ratings. Allow room for ventilation.",
+      "UPS",
+      [[310, 201, "Power station"]],
+      "place",
+      "device",
       31,
     );
   if (parts[32])
@@ -859,54 +766,44 @@ export function procedure(parts, factory = false) {
       [227, 235, "Connect AC"],
       [417, 238, "Switch to I"],
     ],
-    "tap",
+    "slide",
     "power",
     5,
   );
   step(
     "start",
     "Press power",
-    "Press the case power button once. Allow time for memory training. Initial starts can take several minutes and include restarts.",
+    "Slide the power switch to start the simulated PC. Allow time for memory training. Initial starts can take several minutes and include restarts.",
     "Power button",
     [[508, 43, "Start PC"]],
-    "tap",
+    "slide",
     "case",
     6,
   );
-  pick(
-    "post",
-    "Check POST",
-    "If the system stays blank after memory training, what should you check first?",
-    ["Display input", "Reseat live RAM", "Open PSU"],
-    0,
-    "Check the display input and cable, then diagnostic LEDs. Power off and unplug before reseating anything.",
+
+  step(
+    "os",
+    "Connect boot media",
+    "After POST, verify the memory, storage, CPU temperature and fan readings in firmware. If cooling looks wrong, power down. Otherwise insert the OS installer and select it in the boot menu. Verify the target disk before installing.",
+    "USB installer",
+    [[310, 201, "USB port"]],
+    "place",
+    "boot",
   );
   step(
-    "bios",
-    "Enter firmware",
-    "Use the setup key in your board manual, often Delete or F2. Check detected memory, storage, cooling and CPU temperature. If temperature climbs rapidly, shut down and inspect the cooler with power disconnected.",
-    "Check reading",
-    [
-      [184, 201, "Memory"],
-      [310, 201, "Storage"],
-      [436, 201, "Cooling"],
-    ],
-    "tap",
-    "boot",
-    1,
-  );
-  pick(
-    "os",
-    "Choose boot media",
-    "Keep stable defaults for the first start. For an empty SSD, select official installation media in the boot menu. Confirm the destination drive before installing an OS.",
-    ["Empty SSD", "Setup USB", "Network"],
-    1,
-    "Use a bootable installation USB. Back up data before touching partitions.",
+    "refit",
+    "Replace the cover",
+    "After testing, shut down and unplug the system again. Slide the panel into its guides without pinching wires.",
+    "Side panel",
+    [[310, 248, "Case rails"]],
+    "place",
+    "case",
+    6,
   );
   driver(
     "close",
     "Refit the panels",
-    "After a successful test, shut down, switch off and unplug. Refit both panels without pinching cables. Then reconnect power for normal use.",
+    "Tighten each fastener by hand until snug. Reconnect power only after securing the panels.",
     [
       [83, 54],
       [83, 459],
@@ -963,7 +860,7 @@ export function procedure(parts, factory = false) {
       "With the panels secured, reconnect power and boot the installed OS for the following accessory setup exercise.",
       "Power button",
       [[508, 43, "Power up"]],
-      "tap",
+      "slide",
       "case",
       6,
     );
@@ -973,7 +870,7 @@ export function procedure(parts, factory = false) {
         "desk" + i,
         title,
         info,
-        "Attach device",
+        "Accessory",
         [[310, 201, "Connect device"]],
         "place",
         "device",
