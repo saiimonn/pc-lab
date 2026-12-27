@@ -844,3 +844,149 @@ thead th:not(:first-child) {
     transition: none !important;
   }
 }
+.controls,
+.groups {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+#currency {
+  width: 104px;
+  font: 13px Mono;
+  padding: 8px;
+  background: var(--paper);
+}
+.groups {
+  margin: 12px 0;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.groups button {
+  font-size: 13px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+}
+.groups .selected {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.part.off {
+  display: none;
+}
+#search {
+  width: 100%;
+  margin-bottom: 12px;
+}
+.option {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+.option .item {
+  flex: 1;
+  border: 0;
+  min-width: 0;
+  padding-right: 8px;
+  overflow-wrap: anywhere;
+}
+.option .inspect {
+  font: 13px Mono;
+  border-left: 1px solid var(--line);
+  padding: 0 9px;
+  color: var(--rust);
+  white-space: nowrap;
+}
+.option .inspect:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+#replica canvas {
+  position: static;
+  width: 100%;
+  height: clamp(170px, 32vh, 350px);
+  display: block;
+  background: radial-gradient(#ded6c6, transparent);
+  touch-action: none;
+}
+.building .part {
+  grid-template-columns: 23% minmax(0, 1fr) auto 15px;
+}
+.building .part b,
+.building .part span,
+.budget button {
+  overflow-wrap: anywhere;
+}
+.budget {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#prices {
+  font-size: clamp(16px, 1.35vw, 22px);
+}
+.building article .actions {
+  padding-bottom: 12px;
+}
+@media (max-width: 600px) {
+  .controls {
+    gap: 8px;
+  }
+  .building h1 {
+    font-size: 36px;
+  }
+  .groups button {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .part span {
+    font-size: 11px;
+  }
+  .option .item {
+    font-size: 14px;
+    flex-wrap: wrap;
+  }
+  .option .inspect {
+    font-size: 12px;
+  }
+  .part {
+    font-size: 13px;
+  }
+  #currency {
+    width: 88px;
+  }
+}
+
+@media (min-width: 801px) {
+  .building article {
+    padding-right: 18px;
+  }
+  .building article .actions {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding-top: 12px;
+    margin-top: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+#currency {
+  width: 76px;
+}
+.building .part span:last-of-type {
+  text-align: right;
+}
+#options .item b {
+  font: 13px Mono;
+  white-space: nowrap;
+}
+@media (max-width: 1100px) {
+  #options .item {
+    flex-wrap: wrap;
+  }
+  .building .part {
+    grid-template-columns: 23% minmax(0, 1fr) auto 14px;
+  }
+  .building .part span:last-of-type {
+    max-width: 95px;
+  }
+}

@@ -13,21 +13,23 @@ Download the repository, extract it, and open `outputs/index.html` in a browser.
 
 5. Select the total to enter a budget and store quotes. Save a build, change parts and choose **Compare builds** to inspect the differences or export CSV.
 
-Progress and part selections use local browser storage. No account or server required.
+6. Browse **Drives**, **Cooling & lighting**, **Expansion** and **Desk setup**. Search within a category and choose **3D ↗** for a rotatable approximation before installing an item.
+
+Progress, the selected currency, quotes and builds use local browser storage. No account or server required.
 
 ## Development
 
 Use Node.js 24 and npm. Run `npm ci`, `npm run build`, then `npm test`. Serve the static `outputs/` folder with any web server, or open the HTML file directly.
 
-- `src/data.js` contains eight lessons. `src/catalog.js` defines 42 models, example USD prices and compatibility checks.
-- `src/model.js` builds the interactive Three.js scene.
+- `src/data.js` contains eight lessons. `src/catalog.js` and `src/extras.js` provide 152 selectable entries in 33 categories. Both NVMe slots share the same nine models.
+- `src/model.js` builds the interactive Three.js scene. `src/replica.js` generates the product views.
 - `src/main.js` manages navigation, quizzes, the builder and local persistence.
 - Edit the HTML and CSS directly in `outputs/`. Rebuild the JavaScript after source changes.
-- `tests/lab.test.js` checks all 388,800 combinations for constraint consistency and exercises the UI with jsdom.
+- `tests/lab.test.js` checks the original 388,800 combinations for constraint consistency and exercises the UI with jsdom.
 
 ## Scope
 
-The geometry is illustrative. The side cover and, in most lessons, the cooler are hidden for visibility. The simulator covers socket, memory generation, board form factor, GPU length and recommended system wattage. Additional checks cover cooler height and estimated PSU margin. The load estimate adds the CPU power allowance, reference GPU power and 75 W for other hardware. Prices are illustrative USD amounts. No live pricing or benchmark feed is connected. Check the exact BIOS, component clearances, cooling and cable requirements before a real build.
+The geometry is illustrative. The side cover and, in most lessons, the cooler are hidden for visibility. The simulator covers socket, memory generation, board form factor, GPU length and recommended system wattage. Additional checks cover cooler height and estimated PSU margin. The load estimate adds the CPU power allowance, reference GPU power and 75 W for other hardware. Prices are editable examples. The default is Philippine pesos. Change the currency beside **Your build** to convert all prices, budgets, comparisons and exports. The offline snapshot in `src/currency.js` uses [ECB euro reference rates](https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html) for 24 December 2026. Conversion uses the selected rate divided by the USD rate. Editing a quote updates that model in either slot. No live pricing or benchmark feed is connected. Check the exact BIOS, component clearances, cooling and cable requirements before a real build.
 
 ### Hardware references
 
@@ -40,3 +42,11 @@ Third-party license notices for Three.js, Anton, IBM Plex and Lucide are in [lic
 See the [UX audit](outputs/UX-audit.md) for the design decisions and remaining validation.
 
 Additional specifications from [NVIDIA](https://www.nvidia.com/en-us/geforce/graphics-cards/compare/), [ASUS 4070 SUPER](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4070s-o12g-evo/techspec/), [ASUS 5060](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx5060-o8g-a/techspec/), [ASUS 3060](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx3060-o12g-v2/techspec/), [Cooler Master](https://www.coolermaster.com/en-us/products/masterbox-q300l.html), [Noctua U12S redux](https://www.noctua.at/en/products/nh-u12s-redux/specifications), [D15S](https://www.noctua.at/en/products/nh-d15s/specifications) and [U9S](https://www.noctua.at/en/products/nh-u9s/specifications).
+
+## Optional hardware
+
+Use integrated graphics with a supported CPU or install a discrete GPU. The builder accounts for internal storage, occupied M.2 slots, add-on power allowances and front radiator clearance on the Q300L. Desk peripherals contribute to the budget separately from tower power. Expansion card spacing is an advisory estimate. Verify physical port, header, mounting, BIOS and lane requirements before purchasing.
+
+The individual viewer uses original geometry with representative proportions, materials and distinctive features. Related products share geometry. The assembly is schematic and shows internal hardware. Peripherals and consumables have their own previews.
+
+Hardware references include [ASRock Arc B580](https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B580%20Challenger%2012GB%20OC/index.asp), [ASRock Arc B570](https://www.asrock.com/Graphics-Card/Intel/Intel%20Arc%20B570%20Challenger%2010GB%20OC/index.asp), [Sapphire RX 7600](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7600-8g-gddr6), [RX 7800 XT](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-7800-xt-16g-gddr6), [RX 9070 XT](https://www.sapphiretech.com/en/consumer/pulse-radeon-rx-9070-xt-16g-gddr6), [AMD Ryzen 5 8600G](https://www.amd.com/en/products/processors/desktops/ryzen/8000-series/amd-ryzen-5-8600g.html) and [Gigabyte B550M DS3H](https://www.gigabyte.com/Motherboard/B550M-DS3H-rev-15/sp).

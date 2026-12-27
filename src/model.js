@@ -1,3 +1,4 @@
+import { replica, disposeModel } from "./replica.js";
 import { resolve } from "./catalog";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -326,6 +327,45 @@ export function computer(stage, choose) {
     [-0.48, 0.42, 3.3],
   ];
 
+  // Optional internal components use the same geometry as the product viewer.
+  const addons = new Map();
+  function syncHardware() {
+    const mounts = new Map([
+      [8, [-0.7, -0.76, -0.36, 1.2]],
+      [9, [1.42, 0.55, -0.62, 0.71]],
+      [10, [0.99, -1.55, 1.03, 1.02]],
+      [11, [0.01, 1.74, 0.3, 2.13]],
+      [12, [1.35, -0.56, -0.52, 0.65]],
+      [15, [0.92, -0.91, 0.82, 0.4]],
+    ]);
+    let slot = 0;
+    for (let i = 16; i <= 20; i++)
+      if (installed[i]?.detail.startsWith("PCIe"))
+        mounts.set(i, [-1.09, -0.66 - slot++ * 0.14, 0.05, 1.55]);
+    if (installed[7]?.rad) mounts.set(7, [-0.44, 1.24, 0.31, 2.15]);
+    if (installed[13]) mounts.set(13, [1.74, 0.18, 0.84, 0.57]);
+    for (const [i, obj] of addons)
+      if (!mounts.has(i) || obj.userData.model !== installed[i]) {
+        scene.remove(obj);
+        disposeModel(obj);
+        addons.delete(i);
+      }
+    for (const [i, [x, y, z, width]] of mounts) {
+      if (!installed[i]) continue;
+      let obj = addons.get(i);
+      if (!obj) {
+        obj = replica(i, installed[i]);
+        obj.userData.model = installed[i];
+        const b = new T.Box3().setFromObject(obj);
+        const factor = width / b.getSize(new T.Vector3()).x;
+        obj.scale.setScalar(factor);
+        if (i === 11 || i >= 16) obj.rotation.x = -Math.PI / 2;
+        scene.add(obj);
+        addons.set(i, obj);
+      }
+      obj.userData.anchor = [x, y, z];
+    }
+  }
   // Generate the parts index from the same geometry as the workstation.
   const centers = groups.map((g) =>
     new T.Box3().setFromObject(g).getCenter(new T.Vector3()),
@@ -369,6 +409,12 @@ export function computer(stage, choose) {
         : !!installed[i] && (i !== 7 || building || active === 7 || spread);
       g.position.set(...(spread && !solo ? shifts[i] : [0, 0, 0]));
     });
+    if (installed[3]?.integrated) groups[3].visible = false;
+    if (installed[7]?.rad) groups[7].visible = false;
+    for (const [i, o] of addons) {
+      const [x, y, z] = o.userData.anchor;
+      o.position.set(x, y, z + (spread ? 1.12 : 0));
+    }
     groups[3].position.x += 1.88 * (groups[3].scale.x - 1);
     const center = solo
       ? centers[active]
@@ -440,8 +486,18 @@ export function computer(stage, choose) {
         },
         cam,
       );
-      const hit = ray.intersectObjects(groups.filter((g) => g.visible))[0];
-      if (hit) choose(groups.indexOf(hit.object.parent));
+      const hit = ray.intersectObjects([
+        ...groups.filter((g) => g.visible),
+        ...addons.values(),
+      ])[0];
+      if (hit) {
+        const id = hit.object.parent;
+        choose(
+          groups.includes(id)
+            ? groups.indexOf(id)
+            : [...addons].find(([, obj]) => obj === id)[0],
+        );
+      }
     }
     drag = null;
   };
@@ -474,6 +530,7 @@ export function computer(stage, choose) {
       building = index < 0;
       active = building ? 0 : index;
       installed = resolve(parts);
+      syncHardware();
       if (building) isolated = false;
       stage.dataset.mode = isolated ? "solo" : spread ? "spread" : "assembled";
       groups[3].scale.x = (installed[3]?.length || 227.2) / 285;
@@ -481,18 +538,26 @@ export function computer(stage, choose) {
       groups[6].scale.x = installed[6]?.size === "mATX" ? 0.94 : 1;
       groups[2].scale.z = installed[2]?.ddr === 4 ? 1.14 : 1;
       groups[7].scale.z = (installed[7]?.height || 158) / 158;
-      for (let i of [0, 5])
+      for (let i of [0, 3, 4, 5])
         for (let obj of groups[i].children)
           if (obj.material.map) {
             const el = obj.material.map.image,
               ctx = el.getContext("2d");
             ctx.clearRect(0, 0, 512, 96);
             ctx.fillText(
-              i
-                ? installed[5]?.name.split(" ")[1] || ""
-                : installed[0]?.socket === "AM5"
-                  ? "RYZEN"
-                  : "CORE",
+              i === 3
+                ? installed[3]?.name.includes("Radeon")
+                  ? "RADEON"
+                  : installed[3]?.name.includes("Arc")
+                    ? "INTEL ARC"
+                    : "GEFORCE RTX"
+                : i === 4
+                  ? installed[4]?.name.split(" ")[0] || ""
+                  : i === 5
+                    ? installed[5]?.capacity + " W"
+                    : installed[0]?.socket.startsWith("AM")
+                      ? "RYZEN"
+                      : "CORE",
               256,
               78,
               502,
