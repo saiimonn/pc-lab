@@ -4,56 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PC Lab — A field guide to building computers</title>
-    <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="assembly.css" />
-    <script defer src="app.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./assembly.css" />
+    <script defer src="./app.js"></script>
   </head>
   <body>
-    <header>
-      <div class="wordmark">
-        <svg width="43" height="36" viewBox="0 0 43 36" fill="currentColor">
-          <path
-            d="M0 34 11 2h9L9 34zm12 0L23 2h9L21 34zm12 0L35 2h8L32 34z"
-          /></svg
-        >PC LAB
-      </div>
-      <nav>
-        <button id="learn">Field guide</button
-        ><button id="build">PC builder</button
-        ><button id="assembly">Assembly</button>
-      </nav>
-      <div class="tools">
-        <button id="progress"></button
-        ><button id="help" aria-label="How it works">?</button>
-      </div>
-    </header>
-    <main>
-      <aside></aside>
-      <section
-        id="stage"
-        aria-label="3D component viewer"
-        data-mode="assembled"
-      >
-        <div id="modes">
-          <button id="assembled">Assembled</button
-          ><button id="explode">Exploded</button
-          ><button id="solo">Isolate</button>
-        </div>
-        <svg class="lines" aria-hidden="true"></svg
-        ><button id="pin" title="Inspect this component"></button>
-        <div class="zoom">
-          <button id="plus" title="Zoom in"><i data-i="Plus"></i></button
-          ><button id="minus" title="Zoom out"><i data-i="Minus"></i></button
-          ><button id="home" title="Reset camera">
-            <i data-i="RotateCcw"></i></button
-          ><button id="full" title="Expand"><i data-i="Maximize"></i></button>
-        </div>
-        <div id="caption"><i data-i="Rotate3d"></i> Drag to rotate</div>
-        <div id="metrics"></div>
-      </section>
-    </main>
-    <div id="tags" role="group" aria-label="Parts index"></div>
-    <section id="workshop" aria-label="Assembly workbench" hidden></section>
-    <dialog aria-labelledby="modalTitle"></dialog>
+    <div id="app"></div>
   </body>
 </html>
