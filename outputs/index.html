@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>PC Lab — A field guide to building computers</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="assembly.css" />
     <script defer src="app.js"></script>
   </head>
   <body>
@@ -18,7 +19,8 @@
       </div>
       <nav>
         <button id="learn">Field guide</button
-        ><button id="build">PC builder</button>
+        ><button id="build">PC builder</button
+        ><button id="assembly">Assembly</button>
       </nav>
       <div class="tools">
         <button id="progress"></button
@@ -33,7 +35,7 @@
         data-mode="assembled"
       >
         <div id="modes">
-          <button id="assembled">Assembly</button
+          <button id="assembled">Assembled</button
           ><button id="explode">Exploded</button
           ><button id="solo">Isolate</button>
         </div>
@@ -51,6 +53,7 @@
       </section>
     </main>
     <div id="tags" role="group" aria-label="Parts index"></div>
+    <section id="workshop" aria-label="Assembly workbench" hidden></section>
     <dialog aria-labelledby="modalTitle"></dialog>
   </body>
 </html>
