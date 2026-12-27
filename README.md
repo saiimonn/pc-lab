@@ -27,13 +27,21 @@ The 3D models teach the sequence and connector types. Hole counts, cable placeme
 
 ## Development
 
-Use Node.js 24 and npm. Run `npm ci`, `npm run build`, then `npm test`. Serve the static `outputs/` folder with any web server, or open the HTML file directly.
+PC Lab uses Vue 3, Vite and Three.js. Use Node.js 24 and npm.
+
+1. Run `npm ci` to install dependencies.
+2. Run `npm run dev` to start Vite with hot reload.
+3. Run `npm run build` to regenerate `outputs/`, then `npm test` to check the production bundle.
+4. Run `npm run preview` to serve that build, or open `outputs/index.html` directly. Vite emits a classic script so the app also works from disk.
+
+Edit the root `index.html`, Vue components in `src/` and static assets in `public/`. Commit the regenerated `outputs/` with your changes.
+
+- `src/main.js` mounts `src/App.vue`, which manages hash navigation and the page layout.
+- `src/components/` contains the field guide, builder, assembly screens and 3D scene wrappers. `src/build.js` manages the reactive build, calculated metrics and browser storage.
 
 - `src/data.js` contains eight lessons. `src/catalog.js` and `src/extras.js` provide 152 selectable entries in 33 categories. Both NVMe slots share the same nine models.
 - `src/model.js` builds the interactive Three.js scene. `src/replica.js` generates the product views.
-- `src/procedure.js` defines the assembly sequence. `src/assembly.js` handles progression and interactions, and `src/workbench.js` handles 3D models, rotation and dragging.
-- `src/main.js` manages navigation, the field guide, the builder and local persistence.
-- Edit the HTML and CSS directly in `outputs/`. Rebuild the JavaScript after source changes.
+- `src/procedure.js` defines the assembly sequence. `src/assembly.js` restores practice progress, `src/components/Practice.vue` advances the steps, and `src/workbench.js` handles 3D models, rotation and dragging.
 - `tests/lab.test.js` checks the original 388,800 combinations for constraint consistency and exercises the UI with jsdom.
 
 ## Scope
@@ -46,7 +54,7 @@ The geometry is illustrative. The side cover and, in most lessons, the cooler ar
 - ASUS [Dual RTX 4060](https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4060-8g/techspec/) and [TUF RTX 4080 SUPER OC](https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx4080s-o16g-gaming/techspec/)
 - [Corsair 4000D Airflow manual](https://assets.corsair.com/image/upload/corsairmedia/sys_master/productcontent/CN_4000D_4000D_Airflow_QSG_AB.pdf) and [Fractal Meshify C Mini support](https://support.fractal-design.com/support/solutions/articles/4000174854-meshify-c-mini)
 
-Third-party license notices for Three.js, Anton, IBM Plex and Lucide are in [licenses.txt](outputs/licenses.txt).
+Third-party license notices for Vue, Three.js, Anton, IBM Plex and Lucide are in [licenses.txt](outputs/licenses.txt).
 
 See the [UX audit](outputs/UX-audit.md) for the design decisions and remaining validation.
 
